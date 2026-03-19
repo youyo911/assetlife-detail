@@ -1,0 +1,3596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-VLKBJYMDDF"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-VLKBJYMDDF');
+</script>
+<title>資産寿命シミュレーター Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=DM+Mono:wght@300;400&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #1a1a2e;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --gold: #c9a84c;
+    --rust: #b85c38;
+    --sage: #5a7a6a;
+    --muted: #7a7060;
+    --border: #d4cfc5;
+    --shadow: rgba(26,26,46,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Serif JP', serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 15% 60%, rgba(201,168,76,0.06) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 20%, rgba(90,122,106,0.06) 0%, transparent 55%);
+  }
+  .app-header {
+    text-align: center;
+    padding: 44px 24px 28px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .app-header::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 64px; height: 2px; background: var(--gold);
+  }
+  .app-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(26px, 4vw, 40px);
+    font-weight: 300; letter-spacing: 0.02em;
+  }
+  .app-subtitle { font-size: 11px; color: var(--muted); margin-top: 6px; letter-spacing: 0.14em; }
+
+  .wizard-container { max-width: 880px; margin: 36px auto 0; padding: 0 20px 80px; }
+
+  .step-indicator {
+    display: flex; align-items: flex-start;
+    justify-content: center; margin-bottom: 44px;
+  }
+  .step-item {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    flex: 1; max-width: 110px; position: relative;
+  }
+  .step-item + .step-item::before {
+    content: '';
+    position: absolute; top: 15px;
+    right: calc(50% + 18px); left: calc(-50% + 18px);
+    height: 1px; background: var(--border); transition: background 0.4s;
+  }
+  .step-item.completed + .step-item::before { background: var(--gold); }
+  .step-circle {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--muted); background: var(--paper);
+    transition: all 0.3s; z-index: 1;
+  }
+  .step-item.active .step-circle,
+  .step-item.completed .step-circle {
+    border-color: var(--gold); background: var(--gold); color: white;
+  }
+  .step-label { font-size: 10px; color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; text-align: center; }
+  .step-item.active .step-label { color: var(--gold); }
+
+  .step-card {
+    background: white; border: 1px solid var(--border);
+    padding: 40px; box-shadow: 0 4px 24px var(--shadow);
+    position: relative; overflow: hidden; border-radius: 2px;
+  }
+  .step-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; width: 3px; height: 100%; background: var(--gold);
+  }
+  .step-heading {
+    font-family: 'Fraunces', serif; font-size: 22px; font-weight: 300;
+    margin-bottom: 32px; padding-bottom: 14px; border-bottom: 1px solid var(--cream);
+  }
+  .step-heading span {
+    font-family: 'DM Mono', monospace; font-size: 10px; color: var(--gold);
+    display: block; margin-bottom: 4px; letter-spacing: 0.15em;
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 11px; letter-spacing: 0.06em; color: var(--muted); }
+  label .req { color: var(--rust); margin-left: 3px; }
+  input[type="number"], input[type="text"], select {
+    width: 100%; padding: 11px 14px;
+    border: 1px solid var(--border); border-radius: 1px;
+    background: var(--paper); color: var(--ink);
+    font-family: 'DM Mono', monospace; font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none; -webkit-appearance: none;
+  }
+  input:focus, select:focus {
+    outline: none; border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+  }
+  input.error { border-color: var(--rust); }
+  .error-msg { font-size: 10px; color: var(--rust); font-family: 'DM Mono', monospace; }
+  .hint { font-size: 10px; color: var(--muted); font-family: 'DM Mono', monospace; line-height: 1.5; }
+
+  .toggle-row {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 16px; background: var(--cream); border-radius: 2px;
+  }
+  .toggle-label { font-size: 13px; color: var(--ink); flex: 1; }
+  .toggle { position: relative; width: 44px; height: 24px; cursor: pointer; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; background: var(--border); border-radius: 12px; transition: background 0.3s; }
+  .toggle input:checked + .toggle-track { background: var(--gold); }
+  .toggle-thumb {
+    position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: white; transition: transform 0.3s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(20px); }
+
+  .section-label {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+    color: var(--gold); margin-top: 4px; margin-bottom: 0;
+    padding-bottom: 8px; border-bottom: 1px solid var(--cream);
+    grid-column: 1 / -1; text-transform: uppercase;
+  }
+  hr.sep { border: none; border-top: 1px solid var(--cream); margin: 0; grid-column: 1/-1; }
+
+  .info-box {
+    background: rgba(201,168,76,0.07); border-left: 2px solid var(--gold);
+    padding: 11px 14px; font-size: 11px; color: var(--muted);
+    margin-bottom: 22px; line-height: 1.8; font-family: 'DM Mono', monospace;
+  }
+
+  /* Radio options */
+  .radio-group { display: flex; gap: 10px; flex-wrap: wrap; }
+  .radio-opt {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 15px; border: 1px solid var(--border);
+    border-radius: 2px; cursor: pointer; font-size: 12px; color: var(--ink);
+    transition: all 0.2s; background: var(--paper);
+  }
+  .radio-opt:has(input:checked) {
+    border-color: var(--gold); background: rgba(201,168,76,0.08); color: var(--gold);
+  }
+  .radio-opt input { accent-color: var(--gold); }
+
+  /* Rent rows */
+  .rent-rows { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+  .rent-row {
+    display: grid; grid-template-columns: 1fr 1fr auto;
+    gap: 12px; align-items: end;
+    padding: 12px 14px; background: var(--paper);
+    border: 1px solid var(--border); border-radius: 1px;
+  }
+  .rent-row-lbl { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 5px; }
+
+  /* 支出スライダー */
+  .exp-slider-wrap { border:1px solid var(--border); background:var(--paper); padding:20px 24px; }
+  .exp-slider-title { font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.12em; color:var(--gold); text-transform:uppercase; margin-bottom:16px; }
+  .exp-slider-value { font-family:'Fraunces',serif; font-size:32px; font-weight:300; color:var(--ink); margin-bottom:4px; }
+  .exp-slider-change { font-size:11px; font-family:'DM Mono',monospace; margin-bottom:16px; min-height:16px; }
+  input[type="range"].exp-slider {
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:40px; background:transparent; cursor:pointer; outline:none;
+  }
+  input[type="range"].exp-slider::-webkit-slider-runnable-track {
+    height:4px; background:var(--border); border-radius:2px;
+  }
+  input[type="range"].exp-slider::-webkit-slider-thumb {
+    -webkit-appearance:none; width:28px; height:28px;
+    background:var(--gold); border-radius:50%; margin-top:-12px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.2);
+  }
+  input[type="range"].exp-slider::-moz-range-track { height:4px; background:var(--border); border-radius:2px; }
+  input[type="range"].exp-slider::-moz-range-thumb { width:28px; height:28px; background:var(--gold); border-radius:50%; border:none; }
+  .exp-slider-labels { display:flex; justify-content:space-between; font-size:10px; font-family:'DM Mono',monospace; color:var(--muted); margin-top:6px; }
+  .exp-slider-results { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+  .exp-slider-stat { text-align:center; padding:10px; background:white; border:1px solid var(--border); transition:background 0.2s; }
+  .exp-slider-stat.updating { background:rgba(201,168,76,0.08); }
+  .exp-slider-stat-label { font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); margin-bottom:4px; letter-spacing:0.08em; }
+  .exp-slider-stat-val { font-size:18px; font-weight:600; }
+
+  /* 住居形態トグル */
+  .housing-toggle-d { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: 1px; overflow: hidden; margin-bottom: 16px; }
+  .housing-toggle-d input[type="radio"] { display: none; }
+  .housing-toggle-d label {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 12px; cursor: pointer; font-size: 12px;
+    font-family: 'DM Mono', monospace; color: var(--muted);
+    background: var(--paper); letter-spacing: 0.06em; transition: all 0.15s;
+  }
+  .housing-toggle-d label:first-of-type { border-right: 1px solid var(--border); }
+  .housing-toggle-d input[type="radio"]:checked + label { background: var(--gold); color: #fff; }
+  .own-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Dependents table */
+  .dep-row {
+    display: grid; grid-template-columns: 1.4fr 0.7fr 1fr 1fr 1fr auto;
+    gap: 8px; align-items: end;
+    padding: 10px 14px; background: var(--paper);
+    border: 1px solid var(--border); border-radius: 1px; margin-bottom: 6px;
+  }
+  @media (max-width: 600px) {
+    .dep-row { grid-template-columns: 1fr 1fr; }
+    .dep-row .dep-del { grid-column: 1/-1; }
+  }
+  .dep-lbl { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-bottom: 5px; }
+  .dep-error { font-size: 10px; color: var(--rust); margin-top: 3px; min-height: 14px; }
+  #depRows { margin-bottom: 8px; }
+
+  /* Asset table */
+  .asset-table-wrap { overflow-x: auto; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    text-align: left; padding: 9px 7px;
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    letter-spacing: 0.07em; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap; font-weight: 400; background: var(--paper);
+  }
+  td { padding: 5px 4px; vertical-align: middle; }
+  td input, td select { padding: 7px 8px; font-size: 12px; min-width: 70px; }
+  .delete-btn {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; padding: 5px 8px; font-size: 14px; transition: color 0.2s;
+  }
+  .delete-btn:hover { color: var(--rust); }
+  .add-row-btn {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 9px 20px; background: none;
+    border: 1px dashed var(--border); border-radius: 2px;
+    color: var(--muted); font-family: 'Noto Serif JP', serif;
+    font-size: 12px; cursor: pointer; width: 100%; transition: all 0.2s;
+  }
+  .add-row-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.04); }
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    pointer-events: none; color: var(--muted); font-size: 11px;
+  }
+  select { padding-right: 24px; }
+
+  /* Min cash box */
+  .min-cash-box {
+    background: rgba(184,92,56,0.04); border: 1px solid rgba(184,92,56,0.2);
+    border-radius: 2px; padding: 20px 24px; margin-bottom: 24px;
+  }
+  .min-cash-title {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    letter-spacing: 0.12em; color: var(--rust); margin-bottom: 14px; text-transform: uppercase;
+  }
+
+  /* Nav */
+  .nav-buttons {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--cream);
+  }
+  .btn {
+    padding: 13px 30px; border: none; border-radius: 1px;
+    font-family: 'Noto Serif JP', serif; font-size: 13px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.04em;
+  }
+  .btn-primary { background: var(--ink); color: white; }
+  .btn-primary:hover { background: var(--gold); }
+  .btn-ghost { background: none; color: var(--muted); padding: 13px 0; }
+  .btn-ghost:hover { color: var(--ink); }
+  .btn-run { background: var(--gold); color: white; font-size: 14px; padding: 15px 40px; letter-spacing: 0.08em; }
+  .btn-run:hover { background: var(--ink); }
+
+  /* Results */
+  .results-section { max-width: 1120px; margin: 36px auto; padding: 0 20px 80px; display: none; }
+  .result-header { text-align: center; margin-bottom: 44px; }
+  .verdict-badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 13px 28px; border-radius: 1px; font-size: 15px; letter-spacing: 0.06em;
+  }
+  .verdict-safe { background: rgba(90,122,106,0.1); color: var(--sage); border: 1px solid rgba(90,122,106,0.3); }
+  .verdict-danger { background: rgba(184,92,56,0.1); color: var(--rust); border: 1px solid rgba(184,92,56,0.3); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin-bottom: 36px; }
+  .stat-card { background: white; border: 1px solid var(--border); padding: 22px 18px; text-align: center; }
+  .stat-value { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 300; color: var(--ink); margin-bottom: 5px; }
+  .stat-label { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; }
+  .stat-value.positive { color: var(--sage); }
+  .stat-value.negative { color: var(--rust); }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+  @media (max-width: 700px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: white; border: 1px solid var(--border); padding: 22px; }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 14px; text-transform: uppercase; }
+  .chart-wrap { position: relative; height: 230px; }
+  .chart-wrap.tall { height: 300px; }
+
+  .data-table-wrap { background: white; border: 1px solid var(--border); overflow: auto; margin-bottom: 28px; max-height: 500px; }
+  .data-table-wrap th { background: var(--cream); position: sticky; top: 0; z-index: 2; padding: 10px 11px; }
+  .data-table-wrap td { padding: 8px 11px; font-family: 'DM Mono', monospace; font-size: 12px; border-bottom: 1px solid var(--cream); white-space: nowrap; }
+  .data-table-wrap tr:last-child td { border-bottom: none; }
+  .amount { text-align: right; }
+  .highlight-row td { background: rgba(201,168,76,0.06); }
+  .danger-row td { background: rgba(184,92,56,0.07); }
+
+  .reset-btn {
+    display: block; margin: 0 auto; padding: 13px 44px;
+    background: none; border: 1px solid var(--border); color: var(--muted);
+    font-family: 'Noto Serif JP', serif; font-size: 13px; cursor: pointer; transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+
+  /* ===== PRINT / PDF ===== */
+  @page { size: A4; margin: 15mm 12mm 18mm; }
+  @media print {
+    *, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: white !important; background-image: none !important; font-size: 11px; margin: 0; }
+    .wizard-container, .app-header, .step-card, .nav-buttons,
+    .reset-btn, .print-btn { display: none !important; }
+    .results-section { display: block !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+    .result-header { margin-bottom: 16px; }
+    .app-title { font-size: 18px !important; }
+    .stats-row { grid-template-columns: repeat(6, 1fr) !important; gap: 6px !important; margin-bottom: 16px !important; }
+    .stat-card { padding: 8px 6px !important; border: 1px solid #ccc !important; break-inside: avoid; }
+    #mcAdvicePanel > div { break-inside: avoid; }
+    #mcAdvicePanel > div > div { break-inside: avoid; }
+    .exp-slider-wrap { break-inside: avoid; }
+    #mcDetailPanel > div { break-inside: avoid; }
+    #mcDetailPanel > div > div { break-inside: avoid; }
+    #mcDetailPanel table { break-inside: avoid; }
+    .stat-value { font-size: 14px !important; }
+    .charts-grid { grid-template-columns: 1fr 1fr !important; gap: 10px !important; break-inside: avoid; }
+    .chart-card.full { grid-column: 1 / -1 !important; }
+    .chart-wrap { height: 160px !important; }
+    .chart-wrap.tall { height: 200px !important; }
+    .data-table-wrap { max-height: none !important; overflow: visible !important; break-before: page; }
+    #disclaimerNote { display: block !important; }
+    .data-table-wrap th { background: #f0ede6 !important; }
+    .highlight-row td { background: rgba(201,168,76,0.08) !important; }
+    .danger-row td { background: rgba(184,92,56,0.10) !important; }
+    .verdict-badge { border: 1px solid #ccc !important; }
+    table { font-size: 9px !important; }
+    th, td { padding: 3px 4px !important; }
+  }
+  /* Input summary */
+  .input-summary {
+    display: none;
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+    background: var(--paper);
+    padding: 20px 24px;
+  }
+  .input-summary-title {
+    font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em;
+    color: var(--gold); text-transform: uppercase;
+    padding-bottom: 10px; border-bottom: 1px solid var(--cream); margin-bottom: 16px;
+  }
+  .input-summary-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 24px;
+  }
+  @media (max-width: 700px) { .input-summary-grid { grid-template-columns: 1fr 1fr; } }
+  .input-summary-block { }
+  .input-summary-block-title {
+    font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.1em;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .input-summary-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; padding: 2px 0; border-bottom: 1px solid rgba(0,0,0,0.04);
+    gap: 8px;
+  }
+  .input-summary-row .lbl { color: var(--muted); flex-shrink: 0; }
+  .input-summary-row .val { font-family: 'DM Mono', monospace; font-size: 11px; text-align: right; }
+  .input-summary-assets { margin-top: 16px; }
+  .input-summary-assets table { font-size: 10px; width: 100%; }
+  .input-summary-assets th { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.06em; color: var(--muted); font-weight: normal; border-bottom: 1px solid var(--border); padding: 3px 6px; text-align: right; }
+  .input-summary-assets th:first-child, .input-summary-assets td:first-child, .input-summary-assets td:nth-child(2) { text-align: left; }
+  .input-summary-assets td { padding: 3px 6px; border-bottom: 1px solid rgba(0,0,0,0.04); text-align: right; }
+  @media print {
+    .input-summary { break-inside: avoid; margin-bottom: 16px; display: block !important; }
+  }
+
+  .asset-perf-section {
+    margin-top: 40px;
+    border-top: 2px solid var(--cream);
+    padding-top: 32px;
+  }
+  @media print {
+    .asset-perf-section { break-before: page; margin-top: 0; padding-top: 16px; border-top: none; }
+  }
+  .print-btn {
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 13px 36px; margin: 0 auto 20px;
+    background: var(--ink); color: white; border: none; border-radius: 1px;
+    font-family: 'Noto Serif JP', serif; font-size: 13px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.06em;
+  }
+  .print-btn:hover { background: var(--gold); }
+  .print-btn svg { flex-shrink: 0; }
+  .sell-order-box {
+    background: var(--cream); border: 1px solid var(--border);
+    border-radius: 2px; padding: 14px 18px;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--ink); line-height: 2; white-space: pre-line;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="app-title">資産寿命シミュレーター Pro</div>
+  <div style="display:inline-block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.2em;color:#fff;background:var(--gold);padding:3px 10px;margin-bottom:10px">PRO</div>
+  <div class="app-subtitle">ASSET LONGEVITY SIMULATOR</div>
+</header>
+
+<div class="wizard-container" id="wizardContainer">
+
+  <!-- STEP INDICATOR -->
+  <div class="step-indicator" id="stepIndicator">
+    <div class="step-item active"><div class="step-circle">1</div><div class="step-label">基本情報</div></div>
+    <div class="step-item"><div class="step-circle">2</div><div class="step-label">収入・年金</div></div>
+    <div class="step-item"><div class="step-circle">3</div><div class="step-label">支出・家賃</div></div>
+    <div class="step-item"><div class="step-circle">4</div><div class="step-label">資産</div></div>
+    <div class="step-item"><div class="step-circle">5</div><div class="step-label">現金管理</div></div>
+    <div class="step-item"><div class="step-circle">6</div><div class="step-label">投資前提</div></div>
+  </div>
+
+  <!-- ===== STEP 1: 基本情報 ===== -->
+  <div class="step-card" id="step0">
+    <div class="step-heading"><span>STEP 1 / 6</span>基本情報</div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label>現在年齢<span class="req">*</span></label>
+        <input type="number" inputmode="numeric" id="currentAge" min="20" max="85" placeholder="例: 50">
+        <div class="error-msg" id="err-currentAge"></div>
+      </div>
+      <div class="field">
+        <label>退職年齢<span class="req">*</span></label>
+        <input type="number" inputmode="numeric" id="retireAge" min="50" max="80" placeholder="例: 65">
+        <div class="error-msg" id="err-retireAge"></div>
+      </div>
+      <div class="field full">
+        <div class="toggle-row">
+          <span class="toggle-label">延長雇用あり（再雇用・嘱託など）</span>
+          <label class="toggle">
+            <input type="checkbox" id="hasExtension">
+            <div class="toggle-track"></div><div class="toggle-thumb"></div>
+          </label>
+        </div>
+      </div>
+      <div class="field" id="extensionAgeField" style="display:none">
+        <label>延長雇用終了年齢</label>
+        <input type="number" inputmode="numeric" id="extensionAge" min="60" max="85" placeholder="例: 70">
+        <div class="error-msg" id="err-extensionAge"></div>
+      </div>
+      <div class="field">
+        <label>シミュレーション終了年齢<span class="req">*</span></label>
+        <input type="number" inputmode="numeric" id="endAge" min="70" max="110" placeholder="例: 80">
+        <div class="error-msg" id="err-endAge"></div>
+      </div>
+    </div>
+    <div class="nav-buttons"><div></div>
+      <button class="btn btn-primary" onclick="nextStep(0)">次へ →</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;">
+        <span id="detailSavedBadge" style="font-family:monospace;font-size:10px;color:var(--sage);opacity:0;transition:opacity 0.5s;letter-spacing:0.05em;">✓ 保存しました</span>
+        <button onclick="clearDetailInputs()" style="background:none;border:none;font-family:monospace;font-size:10px;color:var(--muted);cursor:pointer;padding:0;text-decoration:underline;">データ消去</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 2: 収入・年金 ===== -->
+  <div class="step-card" id="step1" style="display:none">
+    <div class="step-heading"><span>STEP 2 / 6</span>収入・年金</div>
+    <div class="form-grid">
+
+      <div class="section-label">現役収入</div>
+      <div class="field">
+        <label>現在の手取り年収<span class="req">*</span>（万円）</label>
+        <input type="number" inputmode="decimal" id="annualIncome" min="0" placeholder="例: 700">
+        <div class="error-msg" id="err-annualIncome"></div>
+      </div>
+      <div class="field">
+        <label>昇給率（%/年）</label>
+        <input type="number" inputmode="decimal" id="incomeGrowth" min="0" max="20" step="0.1" placeholder="例: 1.0">
+        <div class="hint">0 = 昇給なし</div>
+      </div>
+      <div class="field" id="extIncomeField" style="display:none">
+        <label>延長雇用 手取り年収（万円）</label>
+        <input type="number" inputmode="decimal" id="extensionIncome" min="0" placeholder="例: 400">
+      </div>
+
+      <hr class="sep">
+      <div class="section-label">退職金</div>
+
+      <div class="field full">
+        <label>退職金の種類</label>
+        <div class="radio-group">
+          <label class="radio-opt"><input type="radio" name="retireType" value="lump" checked> 退職一時金</label>
+          <label class="radio-opt"><input type="radio" name="retireType" value="dc"> DC（確定拠出年金）</label>
+          <label class="radio-opt"><input type="radio" name="retireType" value="none"> なし</label>
+        </div>
+      </div>
+
+      <div id="lumpField" class="field">
+        <label>退職一時金（万円）</label>
+        <input type="number" inputmode="decimal" id="retirementBonus" min="0" placeholder="例: 2000">
+        <div class="hint">退職時に現金へ一括加算</div>
+      </div>
+
+      <div id="dcField" style="display:none">
+        <div class="field">
+          <label>DC 現在残高（万円）</label>
+          <input type="number" inputmode="decimal" id="dcBalance" min="0" placeholder="例: 500" oninput="updateDcEst()">
+        </div>
+        <div class="field">
+          <label>DC 年間積立額（万円）</label>
+          <input type="number" inputmode="decimal" id="dcAnnual" min="0" placeholder="例: 66" oninput="updateDcEst()">
+          <div class="hint">退職まで毎年積立</div>
+        </div>
+        <div class="field">
+          <label>DC 利回り（%）</label>
+          <input type="number" inputmode="decimal" id="dcReturn" min="0" max="30" step="0.1" placeholder="例: 5" oninput="updateDcEst()">
+        </div>
+        <div class="field full" style="background:var(--cream);padding:14px 16px;border:1px solid var(--border);">
+          <div class="hint" style="color:var(--muted);margin-bottom:6px">退職時DC受取額（概算）</div>
+          <div id="dcEstAmt" style="font-family:'DM Mono',monospace;font-size:20px;color:var(--gold)">—</div>
+          <div class="hint" style="margin-top:4px">退職時に現金へ一括加算</div>
+        </div>
+      </div>
+
+      <hr class="sep">
+      <div class="section-label">公的年金</div>
+
+      <div class="field full">
+        <label>年金受給開始タイミング</label>
+        <div class="radio-group">
+          <label class="radio-opt"><input type="radio" name="pensionTiming" value="retire_next" checked> 退職した年から</label>
+          <label class="radio-opt"><input type="radio" name="pensionTiming" value="fixed"> 年齢を指定</label>
+          <label class="radio-opt"><input type="radio" name="pensionTiming" value="defer"> 繰下げ受給</label>
+        </div>
+      </div>
+
+      <div class="field" id="pensionFixedAgeField" style="display:none">
+        <label>受給開始年齢</label>
+        <input type="number" inputmode="numeric" id="pensionFixedAge" min="60" max="75" placeholder="例: 65">
+      </div>
+
+      <div class="field" id="pensionDeferField" style="display:none">
+        <label>繰下げ受給開始年齢</label>
+        <input type="number" inputmode="numeric" id="pensionDeferAge" min="66" max="75" placeholder="例: 70">
+        <div class="hint">+0.7%/月の増額（最大+84%）</div>
+      </div>
+
+      <div class="field">
+        <label>年金年額（65歳基準）<span class="req">*</span>（万円）</label>
+        <input type="number" inputmode="decimal" id="annualPension" min="0" placeholder="例: 240">
+        <div class="hint">65歳受給時の金額を入力</div>
+      </div>
+
+      <div class="field" id="pensionDeferAmountField" style="display:none">
+        <label>繰下げ後 年金年額（万円）</label>
+        <input type="number" inputmode="decimal" id="pensionDeferAmount" min="0" placeholder="自動計算">
+        <div class="hint">自動計算（手入力で上書き可）</div>
+      </div>
+
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(1)">← 戻る</button>
+      <button class="btn btn-primary" onclick="nextStep(1)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 3: 支出・家賃 ===== -->
+  <div class="step-card" id="step2" style="display:none">
+    <div class="step-heading"><span>STEP 3 / 6</span>支出・家賃</div>
+    <div class="form-grid">
+      <div class="section-label">生活費（家賃除く）</div>
+      <div class="field">
+        <label>現役時の年間支出<span class="req">*</span>（万円）</label>
+        <input type="number" inputmode="decimal" id="activeExpense" min="0" placeholder="例: 480">
+        <div class="hint">家賃を除いた生活費</div>
+        <div class="error-msg" id="err-activeExpense"></div>
+      </div>
+      <div class="field">
+        <label>退職後の年間支出<span class="req">*</span>（万円）</label>
+        <input type="number" inputmode="decimal" id="retireExpense" min="0" placeholder="例: 360">
+        <div class="hint">家賃を除いた生活費</div>
+        <div class="error-msg" id="err-retireExpense"></div>
+      </div>
+      <div class="field">
+        <label>支出削減開始年齢（歳）</label>
+        <input type="number" inputmode="numeric" id="reduceExpenseAge" min="0" max="100" value="">
+        <div class="hint">高齢期に生活費が下がる場合</div>
+      </div>
+      <div class="field">
+        <label>削減後の年間支出（万円）</label>
+        <input type="number" inputmode="decimal" id="reducedExpense" min="0" value="">
+      </div>
+      <div class="field full">
+        <label>イベント費（万円/年）</label>
+        <input type="number" inputmode="decimal" id="eventExpense" min="0" placeholder="例: 100">
+        <div class="hint">旅行・冠婚葬祭など。退職前まで毎年加算</div>
+      </div>
+    </div>
+
+    <div style="margin-top:28px; margin-bottom:16px">
+      <div style="font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.12em; color:var(--gold); text-transform:uppercase; padding-bottom:10px; border-bottom:1px solid var(--cream); margin-bottom:16px">住居費</div>
+      <div class="housing-toggle-d">
+        <input type="radio" name="housingTypeD" value="rent" id="housingDRent" onchange="onHousingTypeD()" checked>
+        <label for="housingDRent">🏢 賃貸</label>
+        <input type="radio" name="housingTypeD" value="own" id="housingDOwn" onchange="onHousingTypeD()">
+        <label for="housingDOwn">🏠 持ち家</label>
+      </div>
+
+      <div id="rentArea">
+        <div class="info-box" style="margin-bottom:16px">
+          月額家賃を入力。年齢で変わる場合は行を追加（例：65歳から0円）。入力した年齢以降その月額が適用されます。
+        </div>
+        <div class="rent-rows" id="rentRows"></div>
+        <button class="add-row-btn" onclick="addRentRow()">＋ 家賃変更を追加</button>
+      </div>
+
+      <div id="ownArea" style="display:none">
+        <div class="info-box" style="margin-bottom:16px">
+          住宅ローンの月額返済と残年数を入力。完済後は固定資産税・積立金のみ加算されます。
+        </div>
+        <div class="own-fields">
+          <div class="field">
+            <label>月額支払い（万円）</label>
+            <input type="number" inputmode="decimal" id="homeMonthly" min="0" placeholder="例: 12" oninput="saveDetailInputs()">
+            <div class="hint">住宅ローン返済額</div>
+          </div>
+          <div class="field">
+            <label>残年数（年）</label>
+            <input type="number" inputmode="numeric" id="homeYears" min="0" max="50" placeholder="例: 10" oninput="saveDetailInputs()">
+            <div class="hint">完済済みの場合は0または空欄</div>
+          </div>
+          <div class="field">
+            <label>固定資産税（万円/年）</label>
+            <input type="number" inputmode="decimal" id="homeTax" min="0" placeholder="例: 18" oninput="saveDetailInputs()">
+            <div class="hint">毎年継続して加算</div>
+          </div>
+          <div class="field">
+            <label>積立金（万円/年）</label>
+            <input type="number" inputmode="decimal" id="homeReserve" min="0" placeholder="例: 24" oninput="saveDetailInputs()">
+            <div class="hint">管理費・修繕積立金等</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 扶養家族 -->
+    <div style="margin-top:28px; margin-bottom:16px">
+      <div style="font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.12em; color:var(--gold); text-transform:uppercase; padding-bottom:10px; border-bottom:1px solid var(--cream); margin-bottom:16px">扶養家族（養育費・仕送り等）</div>
+      <div class="field full" style="margin-bottom:12px">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="hasDependents" onchange="onToggleDependents()">
+          扶養家族あり
+        </label>
+        <div class="hint">一定期間だけかかる支出を追加できます。子どもの養育費、学費、仕送りなどを想定。</div>
+      </div>
+      <div id="depArea" style="display:none">
+        <div style="display:grid;grid-template-columns:1.4fr 0.7fr 1fr 1fr 1fr auto;gap:8px;padding:0 14px 6px;font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.08em">
+          <div>名称</div><div>年齢</div><div>年額（万円）</div><div>開始年</div><div>終了年</div><div></div>
+        </div>
+        <div id="depRows"></div>
+        <button class="add-row-btn" onclick="addDepRow()">＋ 家族を追加</button>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(2)">← 戻る</button>
+      <button class="btn btn-primary" onclick="nextStep(2)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 4: 資産 ===== -->
+  <div class="step-card" id="step3" style="display:none">
+    <div class="step-heading"><span>STEP 4 / 6</span>資産</div>
+    <div class="info-box">
+      各資産を入力してください。利回りを空欄にすると0%として計算されます。取得原価を入力すると含み益に対して正確に課税されます（空欄の場合は現在残高＝取得原価として計算）。<br>
+      「年間売却額」を入力すると、引出開始年齢から毎年その金額を自動で現金化します（計画的取り崩し）。
+    </div>
+    <div class="asset-table-wrap">
+      <table id="assetTable">
+        <thead>
+          <tr>
+            <th>カテゴリ</th>
+            <th>資産名</th>
+            <th>現在残高(万)</th>
+            <th>取得原価(万)</th>
+            <th>年間積立(万)</th>
+            <th>積立終了年齢</th>
+            <th>利回り(%)</th>
+            <th>引出開始年齢</th>
+            <th>年間売却額(万)</th>
+            <th>売却終了年齢</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="assetTableBody"></tbody>
+      </table>
+    </div>
+    <button class="add-row-btn" onclick="addAssetRow()">＋ 資産を追加</button>
+    <div style="margin-top:16px; padding:12px 16px; background:rgba(201,168,76,0.07); border-left:3px solid var(--gold); font-size:11px; color:var(--muted); line-height:1.9">
+      利回りは予測ではなく仮定です。<br>
+      条件を変えて複数回試すことで<br>
+      将来の幅を確認できます。
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(3)">← 戻る</button>
+      <button class="btn btn-primary" onclick="nextStep(3)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 5: 現金管理 ===== -->
+  <div class="step-card" id="step4" style="display:none">
+    <div class="step-heading"><span>STEP 5 / 6</span>現金管理・自動売却ルール</div>
+
+    <div class="min-cash-box">
+      <div class="min-cash-title">⚡ 現金不足トリガー</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>最低現金残高（万円）</label>
+          <input type="number" inputmode="decimal" id="minCash" min="0" placeholder="例: 500">
+          <div class="hint">この残高を下回ると投資資産を自動売却</div>
+        </div>
+        <div class="field">
+          <label>追加バッファ（万円）</label>
+          <input type="number" inputmode="decimal" id="sellBuffer" min="0" placeholder="例: 200">
+          <div class="hint">不足分＋この金額を追加売却</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:8px; margin-bottom:10px">
+      <div class="min-cash-title" style="color:var(--muted); margin-bottom:10px">売却優先順位（利回りの低い順に自動決定）</div>
+      <div class="sell-order-box" id="sellOrderPreview">資産情報を入力後に自動表示されます。</div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(4)">← 戻る</button>
+      <button class="btn btn-primary" onclick="nextStep(4)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ===== STEP 6: 投資前提 ===== -->
+  <div class="step-card" id="step5" style="display:none">
+    <div class="step-heading"><span>STEP 6 / 6</span>投資前提（デフォルト利回り）</div>
+    <div class="info-box">
+      資産テーブルで利回りを入力した場合はそちらが優先されます。
+    </div>
+    <div class="form-grid">
+      <div class="section-label">デフォルト利回り</div>
+      <div class="field">
+        <label>現金・預金（%）</label>
+        <input type="number" inputmode="decimal" id="cashReturn" min="0" max="20" step="0.01" placeholder="例: 0.2">
+      </div>
+      <div class="field">
+        <label>株式（%）</label>
+        <input type="number" inputmode="decimal" id="stockReturn" min="0" max="30" step="0.1" placeholder="例: 5">
+        <div class="hint">売却益 × 20.315%（申告分離）</div>
+      </div>
+      <div class="field">
+        <label>投信・課税口座（%）</label>
+        <input type="number" inputmode="decimal" id="fundTaxReturn" min="0" max="30" step="0.1" placeholder="例: 5">
+        <div class="hint">売却益 × 20.315%（申告分離）</div>
+      </div>
+      <div class="field">
+        <label>NISA・非課税口座（%）</label>
+        <input type="number" inputmode="decimal" id="nisaReturn" min="0" max="30" step="0.1" placeholder="例: 5">
+        <div class="hint">売却益は非課税</div>
+      </div>
+      <div class="field">
+        <label>保険（%）</label>
+        <input type="number" inputmode="decimal" id="insuranceReturn" min="0" max="20" step="0.1" placeholder="例: 2">
+        <div class="hint">（差益−50万控除）÷ 2 に総合課税</div>
+      </div>
+      <div class="field">
+        <label>年金・DC（%）</label>
+        <input type="number" inputmode="decimal" id="pensionFundReturn" min="0" max="20" step="0.1" placeholder="例: 3">
+        <div class="hint">退職所得控除後 ÷ 2 課税</div>
+      </div>
+      <div class="field">
+        <label>インフレ率（%）</label>
+        <input type="number" inputmode="decimal" id="inflationRate" min="0" max="10" step="0.1" placeholder="例: 1.0">
+        <div class="hint">支出の毎年増加率</div>
+      </div>
+
+      <hr class="sep">
+      <div class="section-label">課税パラメータ</div>
+
+      <div class="field">
+        <label>保険 適用税率（%）</label>
+        <input type="number" inputmode="decimal" id="insuranceTaxRate" min="0" max="55" step="1" placeholder="例: 20" oninput="updateDcPreview()">
+        <div class="hint">解約時の実効税率（総合課税、所得による）</div>
+      </div>
+      <div class="field">
+        <label>DC・年金 退職所得税率（%）</label>
+        <input type="number" inputmode="decimal" id="retirementTaxRate" min="0" max="55" step="1" placeholder="例: 10" oninput="updateDcPreview()">
+        <div class="hint">控除超過分 ÷ 2 への適用税率</div>
+      </div>
+      <div class="field">
+        <label>勤続年数（年）</label>
+        <input type="number" inputmode="decimal" id="serviceYears" min="1" max="60" step="1" placeholder="例: 27" oninput="updateDcPreview()">
+        <div class="hint">退職所得控除の計算基準</div>
+      </div>
+      <div class="field" style="background:var(--cream);padding:14px 16px;border:1px solid var(--border);justify-content:center;">
+        <div class="hint" style="color:var(--muted);margin-bottom:6px">退職所得控除額（概算）</div>
+        <div id="dcDeductionAmt" style="font-family:'DM Mono',monospace;font-size:20px;color:var(--gold)">—</div>
+        <div class="hint" style="margin-top:4px">20年以下: 40万×年 / 超過: 800万+70万×(年-20)</div>
+      </div>
+    </div>
+    <div class="form-grid" style="margin-top:24px">
+      <div style="grid-column:1/-1;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--cream);margin-bottom:4px">Monte Carlo 設定</div>
+      <div class="field">
+        <label>シミュレーション回数</label>
+        <select id="mcTrials" style="width:100%;padding:10px 12px;border:1px solid var(--border);background:var(--paper);font-family:'DM Mono',monospace;font-size:13px;color:var(--ink)">
+          <option value="1000">1,000回（高速）</option>
+          <option value="3000" selected>3,000回（推奨）</option>
+          <option value="5000">5,000回（高精度）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>年次リターンの標準偏差（%）</label>
+        <input type="number" inputmode="decimal" id="mcSigma" min="1" max="40" step="0.5" placeholder="例: 15" value="15">
+        <div class="hint" style="line-height:1.8">
+          投資の年間のブレ幅を設定します。株式の場合、一般的には15〜20%程度です。デフォルトは15%。<br>
+          値が大きいほど資産の増減が大きくなります。<br>
+          例：平均利回り5%・値動き15%の場合 → 良い年は約+20%、悪い年は約−10%
+        </div>
+      </div>
+      <div class="field">
+        <label>目標終了資産（万円）</label>
+        <input type="number" inputmode="decimal" id="mcTarget" min="0" placeholder="例: 3000">
+        <div class="hint">終了時点でこの金額以上残る確率を表示</div>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding-top:20px">
+          <input type="checkbox" id="mcInflationShock" style="width:14px;height:14px">
+          インフレショックを加味する
+        </label>
+        <div class="hint" style="line-height:1.8">
+          物価上昇率の平均値です。モンテカルロシミュレーションでは、インフレは毎年同じではなく設定した平均の周りでランダムに変動します。<br>
+          日本の目安：1〜2%
+        </div>
+      </div>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(5)">← 戻る</button>
+      <button class="btn btn-run" onclick="runSimulationMC()">▶ モンテカルロ・シミュレーション実行</button>
+    </div>
+  </div>
+
+</div><!-- /wizard -->
+
+<!-- ===== RESULTS ===== -->
+<div class="results-section" id="resultsSection">
+  <div class="result-header">
+    <div style="display:none" class="print-only-date" id="printDate"></div>
+    <div class="app-title" style="margin-bottom:14px">資産寿命シミュレーション結果 Pro</div>
+    <div id="verdictBadge"></div>
+  </div>
+  <div class="input-summary" id="inputSummary"></div>
+
+  <!-- ① 結論 -->
+  <div id="mcConclusion" style="margin-bottom:28px"></div>
+
+  <!-- ② 資産寿命サマリー -->
+  <div id="mcLifeSummary" style="margin-bottom:28px"></div>
+
+  <!-- ② スライダー -->
+  <div id="mcSliderSection" style="margin-bottom:28px;display:none"></div>
+
+  <!-- ③ アドバイス（順序を上に）-->
+  <div id="mcAdvicePanel" style="margin-bottom:28px;display:none"></div>
+
+  <!-- ④ 資産推移グラフ -->
+  <div class="charts-grid" style="margin-bottom:28px">
+    <div class="chart-card full">
+      <div class="chart-title">資産推移（モンテカルロ分布） — 上位10% / 中央値 / 下位10%</div>
+      <div class="chart-wrap tall"><canvas id="mcFanChart"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">シナリオ別推移（最悪 / 中央値 / 最良）</div>
+      <div class="chart-wrap"><canvas id="mcScenarioChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">現金残高（中央値）</div>
+      <div class="chart-wrap"><canvas id="cashChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">年間キャッシュフロー（中央値）</div>
+      <div class="chart-wrap"><canvas id="cfChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ⑤ 詳細データ -->
+  <div id="mcDetailPanel" style="margin-bottom:28px"></div>
+
+  <!-- ⑤ 年次明細テーブル（中央値） -->
+  <div id="mcTableSection" style="margin-bottom:28px;display:none">
+    <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--cream);margin-bottom:16px">年次明細（中央値シナリオ）</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">総資産・収支の中央値推移。右端2列は下位10%・上位10%の総資産です。</div>
+    <div class="data-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>年齢</th><th>西暦</th>
+            <th class="amount">収入(万)</th>
+            <th class="amount">住居費(万)</th>
+            <th class="amount">生活費(万)</th>
+            <th class="amount">支出計(万)</th>
+            <th class="amount">CF(万)</th>
+            <th class="amount">現金(万)</th>
+            <th class="amount">投資(万)</th>
+            <th class="amount">総資産(万)</th>
+            <th class="amount">下位10%(万)</th>
+            <th class="amount">上位10%(万)</th>
+          </tr>
+        </thead>
+        <tbody id="mcTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ⑤-b 資産別推移テーブル -->
+  <div id="mcAssetTableSection" style="margin-bottom:28px;display:none">
+    <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.12em;color:var(--gold);text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--cream);margin-bottom:16px">資産別残高推移（決定論的シナリオ）</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">利回りを固定値で計算した場合の各資産の残高推移です。</div>
+    <div class="data-table-wrap">
+      <table id="mcAssetTable">
+        <thead id="mcAssetHead"></thead>
+        <tbody id="mcAssetBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- サマリー統計（非表示、互換用） -->
+  <div class="stats-row" id="statsRow" style="display:none"></div>
+  <div id="mcRiskPanel" style="display:none"></div>
+  <div id="disclaimerNote" style="margin-top:20px; padding:16px 20px; border:2px solid var(--gold); background:rgba(201,168,76,0.06); text-align:center; display:none">
+    <div style="font-family:'DM Mono',monospace; font-size:10px; letter-spacing:0.15em; color:var(--gold); text-transform:uppercase; margin-bottom:8px">NOTICE</div>
+    <div style="font-size:13px; font-weight:600; color:var(--ink); line-height:1.9">
+      利回りは予測ではなく仮定です。<br>
+      条件を変えて複数回試すことで将来の幅を確認できます。
+    </div>
+  </div>
+
+
+  <div style="text-align:center;margin-bottom:12px">
+    <button class="print-btn" onclick="doPrint()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      PDF で印刷・保存
+    </button>
+  </div>
+  <button class="reset-btn" onclick="resetSimulator()">← 入力に戻る</button>
+</div>
+
+<script>
+// ================================================
+//  GLOBALS
+// ================================================
+let currentStep = 0;
+let charts = {};
+const CY = new Date().getFullYear();
+
+// ================================================
+//  RENT
+// ================================================
+// ================================================
+//  HOUSING TYPE (詳細版)
+// ================================================
+function onHousingTypeD() {
+  var ht = document.querySelector('input[name="housingTypeD"]:checked');
+  var isOwn = ht && ht.value === 'own';
+  document.getElementById('rentArea').style.display = isOwn ? 'none' : '';
+  document.getElementById('ownArea').style.display  = isOwn ? '' : 'none';
+  saveDetailInputs();
+}
+
+// ================================================
+//  DEPENDENTS (扶養家族 / 期限付き支出)
+// ================================================
+function onToggleDependents() {
+  var on = document.getElementById('hasDependents').checked;
+  document.getElementById('depArea').style.display = on ? '' : 'none';
+  if (on && document.getElementById('depRows').children.length === 0) addDepRow();
+  saveDetailInputs();
+}
+
+function addDepRow(data) {
+  data = data || {};
+  var div = document.createElement('div');
+  div.className = 'dep-row';
+  div.innerHTML = [
+    '<div>',
+      '<div class="dep-lbl">名称（任意）</div>',
+      '<input type="text" class="dep-name" placeholder="例: 長女" value="' + (data.name || '') + '" oninput="saveDetailInputs()">',
+    '</div>',
+    '<div>',
+      '<div class="dep-lbl">年齢</div>',
+      '<input type="number" inputmode="numeric" class="dep-age" min="0" max="99" placeholder="例: 13" value="' + (data.age != null ? data.age : '') + '" oninput="saveDetailInputs()">',
+    '</div>',
+    '<div>',
+      '<div class="dep-lbl">年額支出（万円）</div>',
+      '<input type="number" inputmode="decimal" class="dep-cost" min="0" placeholder="例: 120" value="' + (data.annualCost != null ? data.annualCost : '') + '" oninput="validateDepRow(this);saveDetailInputs()">',
+      '<div class="dep-error"></div>',
+    '</div>',
+    '<div>',
+      '<div class="dep-lbl">開始年（西暦）</div>',
+      '<input type="number" inputmode="numeric" class="dep-start" min="2000" max="2100" placeholder="例: 2026" value="' + (data.startYear != null ? data.startYear : '') + '" oninput="validateDepRow(this);saveDetailInputs()">',
+      '<div class="dep-error"></div>',
+    '</div>',
+    '<div>',
+      '<div class="dep-lbl">終了年（西暦）</div>',
+      '<input type="number" inputmode="numeric" class="dep-end" min="2000" max="2100" placeholder="例: 2035" value="' + (data.endYear != null ? data.endYear : '') + '" oninput="validateDepRow(this);saveDetailInputs()">',
+      '<div class="dep-error"></div>',
+    '</div>',
+    '<button class="delete-btn dep-del" onclick="this.closest(\'.dep-row\').remove();saveDetailInputs()" style="align-self:center;margin-top:16px">✕</button>'
+  ].join('');
+  document.getElementById('depRows').appendChild(div);
+}
+
+function validateDepRow(el) {
+  var row   = el.closest('.dep-row');
+  var cost  = parseFloat(row.querySelector('.dep-cost').value);
+  var start = parseInt(row.querySelector('.dep-start').value);
+  var end   = parseInt(row.querySelector('.dep-end').value);
+  var errs  = row.querySelectorAll('.dep-error');
+  errs[0].textContent = '';
+  errs[1].textContent = '';
+  errs[2].textContent = '';
+  if (row.querySelector('.dep-cost').value !== '' && (isNaN(cost) || cost < 0))
+    errs[0].textContent = '0以上の数値を入力してください';
+  if (!isNaN(start) && !isNaN(end) && start > end)
+    errs[2].textContent = '開始年は終了年以下にしてください';
+}
+
+function getDependents() {
+  if (!document.getElementById('hasDependents').checked) return [];
+  return Array.from(document.querySelectorAll('.dep-row')).map(function(row) {
+    return {
+      name:       row.querySelector('.dep-name').value.trim(),
+      age:        parseInt(row.querySelector('.dep-age').value) || null,
+      annualCost: parseFloat(row.querySelector('.dep-cost').value) || 0,
+      startYear:  parseInt(row.querySelector('.dep-start').value) || 0,
+      endYear:    parseInt(row.querySelector('.dep-end').value) || 0,
+    };
+  }).filter(function(d) { return d.annualCost > 0 && d.startYear > 0 && d.endYear >= d.startYear; });
+}
+
+function depCostForYear(dependents, year) {
+  return dependents.reduce(function(sum, d) {
+    return sum + (year >= d.startYear && year <= d.endYear ? d.annualCost : 0);
+  }, 0);
+}
+
+function addRentRow(data={}) {
+  const div = document.createElement('div');
+  div.className = 'rent-row';
+  div.innerHTML = `
+    <div>
+      <div class="rent-row-lbl">適用開始年齢（歳）</div>
+      <input type="number" inputmode="numeric" class="rent-age" min="0" max="120"
+        placeholder="例: 50" value="${data.fromAge != null ? data.fromAge : ''}">
+    </div>
+    <div>
+      <div class="rent-row-lbl">月額家賃（万円）</div>
+      <input type="number" inputmode="decimal" class="rent-monthly" min="0" step="0.1"
+        placeholder="例：15" value="${data.monthly ?? ''}">
+    </div>
+    <button class="delete-btn" onclick="this.closest('.rent-row').remove()" style="align-self:center;margin-top:16px">✕</button>
+  `;
+  document.getElementById('rentRows').appendChild(div);
+}
+
+function getRentSchedule() {
+  return Array.from(document.querySelectorAll('.rent-row'))
+    .map(r => ({
+      fromAge: parseInt(r.querySelector('.rent-age').value) || 0,
+      monthly: parseFloat(r.querySelector('.rent-monthly').value) || 0,
+    }))
+    .sort((a,b) => a.fromAge - b.fromAge);
+}
+
+function rentForAge(schedule, age) {
+  let m = 0;
+  for (const s of schedule) { if (age >= s.fromAge) m = s.monthly; }
+  return m * 12;
+}
+
+// ================================================
+//  ASSETS
+// ================================================
+// カテゴリ定義と課税タイプ
+// 'sep'=申告分離20.315%, 'insurance'=一時所得1/2課税, 'retirement'=退職所得控除+1/2課税, 'none'=非課税
+const CATS = ['現金','株式','投信(課税)','NISA','持株会','保険','年金','不動産','その他'];
+const CAT_TAX_TYPE = {
+  '現金':       'none',
+  '株式':       'sep',
+  '投信(課税)': 'sep',
+  'NISA':       'none',
+  '保険':       'insurance',
+  '年金':       'retirement',
+  '持株会':     'sep',
+  '不動産':     'sep',
+  'その他':     'sep',
+};
+const SEP_RATE = 0.20315; // 申告分離課税（株・投信課税）
+
+// 課税計算：gross=売却額, costBasis=取得原価, cfg=設定値
+// DC/年金は1回だけ退職所得控除を適用するため dcUsed フラグを外部管理
+function calcTax(category, gross, costBasis, cfg, dcUsed) {
+  const type = CAT_TAX_TYPE[category] || 'none';
+  const gain = Math.max(0, gross - costBasis);
+
+  if (type === 'none') {
+    return { net: gross, tax: 0 };
+  }
+
+  if (type === 'sep') {
+    // 申告分離：含み益 × 20.315%
+    const tax = gain * SEP_RATE;
+    return { net: gross - tax, tax };
+  }
+
+  if (type === 'insurance') {
+    // 一時所得：（差益 − 50万特別控除）÷ 2 × 実効税率（総合課税）
+    const taxableIncome = Math.max(0, gain - 50) / 2;
+    const tax = taxableIncome * (cfg.insuranceTaxRate / 100);
+    return { net: gross - tax, tax };
+  }
+
+  if (type === 'retirement') {
+    // 退職所得：初回受取時のみ退職所得控除を適用
+    // 控除枠：勤続20年以下=40万×年、超=800万+70万×(年-20)
+    // ただしDCは既に所得控除済みの積立なので受取時に退職所得として課税
+    let deduction = dcUsed.used ? 0 : cfg.dcDeduction; // 既使用なら追加控除なし
+    const taxableBase = Math.max(0, gain - deduction);
+    const retirementIncome = taxableBase / 2; // 1/2課税
+    const tax = retirementIncome * (cfg.retirementTaxRate / 100);
+    if (!dcUsed.used && gain > 0) dcUsed.used = true; // 初回売却で控除消費
+    return { net: gross - tax, tax };
+  }
+
+  return { net: gross, tax: 0 };
+}
+
+function addAssetRow(d={}) {
+  const tr = document.createElement('tr');
+  const cat = d.category || '現金';
+  const val = (v, fallback='') => (v !== undefined && v !== null && v !== Infinity && v !== 999) ? v : fallback;
+  const isRestore = d._restore === true;
+  const fv = (v, fb='') => isRestore ? val(v,fb) : '';
+  const fp = (v, fb)    => isRestore ? fb         : val(v,fb);
+  tr.innerHTML = `
+    <td><div class="select-wrap"><select class="a-cat">
+      ${CATS.map(c=>`<option value="${c}"${c===cat?' selected':''}>${c}</option>`).join('')}
+    </select></div></td>
+    <td><input type="text" class="a-name" placeholder="${isRestore?'名称':d.name||'名称'}" value="${isRestore?d.name||'':''}"></td>
+    <td><input type="number" inputmode="decimal" class="a-bal" placeholder="${fp(d.bal,'残高(万)')}" min="0" value="${fv(d.bal)}"></td>
+    <td><input type="number" inputmode="decimal" class="a-cost" placeholder="空=残高と同じ" min="0" value="${fv(d.costBasisInput)}"></td>
+    <td><input type="number" inputmode="decimal" class="a-annual" placeholder="${fp(d.annual,'積立(万)')}" min="0" value="${fv(d.annual)}"></td>
+    <td><input type="number" inputmode="numeric" class="a-accum-end" placeholder="${fp(d.accumEnd,'積立終了歳')}" value="${fv(d.accumEnd)}"></td>
+    <td><input type="number" inputmode="decimal" class="a-ret" placeholder="${fp(d.ret,'利回り%')}" min="0" max="50" step="0.1" value="${fv(d.ret)}"></td>
+    <td><input type="number" inputmode="numeric" class="a-draw-start" placeholder="${fp(d.drawStart,'引出開始歳')}" value="${fv(d.drawStart)}"></td>
+    <td><input type="number" inputmode="decimal" class="a-draw-annual" placeholder="${fp(d.drawAnnual,'空=全額')}" min="0" value="${fv(d.drawAnnual)}"></td>
+    <td><input type="number" inputmode="numeric" class="a-draw-end" placeholder="${fp(d.drawEnd,'売却終了歳')}" value="${fv(d.drawEnd)}"></td>
+    <td><button class="delete-btn" onclick="this.closest('tr').remove();renderSellOrder()">✕</button></td>
+  `;
+  tr.querySelectorAll('input,select').forEach(el => el.addEventListener('change', renderSellOrder));
+  document.getElementById('assetTableBody').appendChild(tr);
+  renderSellOrder();
+}
+
+function getAssets() {
+  return Array.from(document.querySelectorAll('#assetTableBody tr')).map(r => {
+    const drawStartRaw = r.querySelector('.a-draw-start').value.trim();
+    const drawAnnualRaw = r.querySelector('.a-draw-annual').value.trim();
+    const drawEndRaw = r.querySelector('.a-draw-end').value.trim();
+    const drawStart = drawStartRaw !== '' ? parseInt(drawStartRaw) : 999;
+    // drawAnnual空欄 = 引出開始年齢から全額を毎年取り崩す（Infinity扱い）
+    const drawAnnual = drawAnnualRaw !== '' ? parseFloat(drawAnnualRaw) : (drawStartRaw !== '' ? Infinity : 0);
+    const drawEnd = drawEndRaw !== '' ? parseInt(drawEndRaw) : 999;
+    const balVal = parseFloat(r.querySelector('.a-bal').value) || 0;
+    const costRaw = r.querySelector('.a-cost').value.trim();
+    return {
+      category:   r.querySelector('.a-cat').value,
+      name:       r.querySelector('.a-name').value || r.querySelector('.a-cat').value,
+      balance:    balVal,
+      costBasisInput: costRaw !== '' ? parseFloat(costRaw) : balVal,
+      annual:     parseFloat(r.querySelector('.a-annual').value) || 0,
+      accumEnd:   r.querySelector('.a-accum-end').value.trim() !== '' ? parseInt(r.querySelector('.a-accum-end').value) : 999,
+      ret:        r.querySelector('.a-ret').value.trim() !== '' ? parseFloat(r.querySelector('.a-ret').value) : null,
+      drawStart,
+      drawAnnual,
+      drawEnd,
+    };
+  });
+}
+
+function effRetPct(a) {
+  return a.ret !== null ? a.ret : 0;
+}
+
+function renderSellOrder() {
+  const box = document.getElementById('sellOrderPreview');
+  if (!box) return;
+  const nonCash = getAssets().filter(a => a.category !== '現金');
+  if (!nonCash.length) { box.textContent = '非現金資産がまだ入力されていません。'; return; }
+  const sorted = [...nonCash].sort((a,b) => effRetPct(a) - effRetPct(b));
+  box.textContent = '売却順位（利回り低い順）:\n' +
+    sorted.map((a,i) => {
+      const typeMap = {'none':'非課税','sep':'分離課税20.3%','insurance':'一時所得1/2','retirement':'退職所得控除'};
+      const taxLabel = typeMap[CAT_TAX_TYPE[a.category]] || '—';
+      return `  ${i+1}. ${a.name}（${a.category}・${taxLabel}） — 利回り ${effRetPct(a).toFixed(1)}%`;
+    }).join('\n');
+}
+
+function initDefaultAssets() {
+  if (document.getElementById('assetTableBody').children.length > 0) return;
+  addAssetRow({category:'現金', name:'普通預金', bal:1000});
+  addAssetRow({category:'現金', name:'定期預金', bal:2000});
+  addAssetRow({category:'NISA', name:''});
+}
+
+// ================================================
+//  DC退職所得控除プレビュー
+// ================================================
+function calcDcDeduction(years) {
+  return years <= 20 ? 40 * years : 800 + 70 * (years - 20);
+}
+
+function updateDcPreview() {
+  const syEl = document.getElementById('serviceYears');
+  const el = document.getElementById('dcDeductionAmt');
+  if (!syEl || !el) return;
+  if (syEl.value === '') { el.textContent = '—'; return; }
+  const ded = calcDcDeduction(parseInt(syEl.value));
+  el.textContent = ded.toLocaleString('ja-JP') + ' 万円';
+}
+
+// ================================================
+//  RETIRE TYPE UI
+// ================================================
+function setupRetireTypeUI() {
+  document.querySelectorAll('input[name="retireType"]').forEach(function(r) {
+    r.addEventListener('change', onRetireType);
+  });
+  ['dcBalance','dcAnnual','dcReturn'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', updateDcEst);
+  });
+}
+
+function onRetireType() {
+  var v = document.querySelector('input[name="retireType"]:checked').value;
+  document.getElementById('lumpField').style.display = v==='lump' ? '' : 'none';
+  document.getElementById('dcField').style.display   = v==='dc'   ? 'contents' : 'none';
+  if (v==='dc') updateDcEst();
+}
+
+function updateDcEst() {
+  var balEl    = document.getElementById('dcBalance');
+  var annualEl = document.getElementById('dcAnnual');
+  var retEl    = document.getElementById('dcReturn');
+  var caEl     = document.getElementById('currentAge');
+  var raEl     = document.getElementById('retireAge');
+  var bal    = balEl    && balEl.value    !== '' ? parseFloat(balEl.value)    : 0;
+  var annual = annualEl && annualEl.value !== '' ? parseFloat(annualEl.value) : 0;
+  var ret    = retEl    && retEl.value    !== '' ? parseFloat(retEl.value)/100 : 0;
+  var ca     = caEl     && caEl.value     !== '' ? parseInt(caEl.value)        : 0;
+  var ra     = raEl     && raEl.value     !== '' ? parseInt(raEl.value)        : 0;
+  var years  = Math.max(0, ra - ca);
+  var el = document.getElementById('dcEstAmt');
+  if (!el) return;
+  if (bal === 0 && annual === 0) { el.textContent = '—'; return; }
+  var amt = bal;
+  for (var i = 0; i < years; i++) {
+    amt = amt * (1 + ret) + annual;
+  }
+  el.textContent = Math.round(amt).toLocaleString('ja-JP') + ' 万円';
+}
+
+// ================================================
+//  PENSION UI
+// ================================================
+function setupPensionUI() {
+  document.querySelectorAll('input[name="pensionTiming"]').forEach(r => r.addEventListener('change', onPT));
+  document.getElementById('annualPension').addEventListener('input', calcDefer);
+  document.getElementById('pensionDeferAge').addEventListener('input', calcDefer);
+}
+
+function onPT() {
+  const v = (document.querySelector('input[name="pensionTiming"]:checked')||{}).value || 'retire_next';
+  document.getElementById('pensionFixedAgeField').style.display  = v==='fixed'  ? 'block' : 'none';
+  document.getElementById('pensionDeferField').style.display     = v==='defer'  ? 'block' : 'none';
+  document.getElementById('pensionDeferAmountField').style.display = v==='defer' ? 'block' : 'none';
+  if (v==='defer') calcDefer();
+}
+
+function calcDefer() {
+  const base = parseFloat(document.getElementById('annualPension').value)||0;
+  const dage = parseInt(document.getElementById('pensionDeferAge').value)||70;
+  const months = Math.max(0,(dage-65)*12);
+  const bonus = Math.min(months*0.007, 0.84);
+  document.getElementById('pensionDeferAmount').value = Math.round(base*(1+bonus));
+}
+
+function getPensionStartAge(cfg) {
+  if (cfg.pensionTiming==='retire_next')
+    return (cfg.hasExtension ? cfg.extensionAge : cfg.retireAge);
+  if (cfg.pensionTiming==='fixed') return cfg.pensionFixedAge;
+  if (cfg.pensionTiming==='defer') return cfg.pensionDeferAge;
+  return 65;
+}
+function getPensionAmount(cfg) {
+  if (cfg.pensionTiming==='defer') {
+    const n = parseFloat(document.getElementById('pensionDeferAmount').value);
+    return n>0 ? n : cfg.annualPension;
+  }
+  return cfg.annualPension;
+}
+
+// ================================================
+//  NAV / VALIDATION
+// ================================================
+document.getElementById('hasExtension').addEventListener('change', function(){
+  document.getElementById('extensionAgeField').style.display = this.checked ? 'block' : 'none';
+});
+
+function gv(id) {
+  const el = document.getElementById(id);
+  if (!el) return '';
+  return el.type==='checkbox' ? el.checked : el.value;
+}
+
+function setErr(id,msg) {
+  const e = document.getElementById('err-'+id);
+  if (e) e.textContent = msg;
+  const i = document.getElementById(id);
+  if (i) i.classList.toggle('error', !!msg);
+}
+
+function validate(step) {
+  let ok = true;
+  const fail = (id,msg) => { setErr(id,msg); ok=false; };
+  const clr  = id => setErr(id,'');
+
+  if (step===0) {
+    ['currentAge','retireAge','endAge','extensionAge'].forEach(clr);
+    const ca=+gv('currentAge'), ra=+gv('retireAge'), ea=+gv('endAge');
+    if (!ca||ca<15||ca>85) fail('currentAge','15〜85の範囲で入力してください');
+    if (!ra||ra<=ca)       fail('retireAge','現在年齢より大きい値が必要です');
+    if (!ea||ea<=ra)       fail('endAge','退職年齢より大きい値が必要です');
+    if (document.getElementById('hasExtension').checked) {
+      const xa=+gv('extensionAge');
+      if (!xa||xa<=ra||xa>ea) fail('extensionAge','退職〜終了年齢の間で入力してください');
+    }
+  }
+  if (step===1) {
+    clr('annualIncome');
+    if (!gv('annualIncome')) fail('annualIncome','手取り年収を入力してください');
+  }
+  if (step===2) {
+    ['activeExpense','retireExpense'].forEach(clr);
+    if (!gv('activeExpense')) fail('activeExpense','現役時の支出を入力してください');
+    if (!gv('retireExpense')) fail('retireExpense','退職後の支出を入力してください');
+  }
+  return ok;
+}
+
+function nextStep(from) {
+  saveDetailInputs();
+  if (!validate(from)) return;
+  document.getElementById('step'+from).style.display='none';
+  currentStep = from+1;
+  document.getElementById('step'+currentStep).style.display='block';
+  updateStepUI();
+
+  if (currentStep===1)
+    document.getElementById('extIncomeField').style.display =
+      document.getElementById('hasExtension').checked ? 'block' : 'none';
+  if (currentStep===2 && document.getElementById('rentRows').children.length===0) {
+    var htdCheck = document.querySelector('input[name="housingTypeD"]:checked');
+    if (!htdCheck || htdCheck.value === 'rent') addRentRow();
+  }
+  if (currentStep===3) initDefaultAssets(); // only runs if assetTableBody is empty (guarded inside)
+  if (currentStep===4) renderSellOrder();
+  if (currentStep===5) updateDcPreview();
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function prevStep(from) {
+  document.getElementById('step'+from).style.display='none';
+  currentStep = from-1;
+  document.getElementById('step'+currentStep).style.display='block';
+  updateStepUI();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function updateStepUI() {
+  document.querySelectorAll('.step-item').forEach((el,i) => {
+    el.classList.toggle('active', i===currentStep);
+    el.classList.toggle('completed', i<currentStep);
+  });
+}
+
+// ================================================
+//  SIMULATION ENGINE
+// ================================================
+function runSimulation() {
+  const cfg = {
+    currentAge:      +gv('currentAge'),
+    retireAge:       +gv('retireAge'),
+    hasExtension:    document.getElementById('hasExtension').checked,
+    extensionAge:    +gv('extensionAge')||0,
+    endAge:          +gv('endAge'),
+    annualIncome:    +gv('annualIncome')||0,
+    incomeGrowth:    +gv('incomeGrowth')||0,
+    extensionIncome: +gv('extensionIncome')||0,
+    pensionTiming:   (document.querySelector('input[name="pensionTiming"]:checked')||{}).value||'retire_next',
+    pensionFixedAge: +gv('pensionFixedAge')||65,
+    pensionDeferAge: +gv('pensionDeferAge')||70,
+    annualPension:   +gv('annualPension')||0,
+    activeExpense:   +gv('activeExpense')||0,
+    retireExpense:   +gv('retireExpense')||0,
+    reduceExpenseAge:+gv('reduceExpenseAge')||999,
+    reducedExpense:  +gv('reducedExpense')||0,
+    eventExpense:    +gv('eventExpense')||0,
+    minCash:         +gv('minCash')||0,
+    sellBuffer:      +gv('sellBuffer')||0,
+    inflationRate:   +gv('inflationRate')/100||0,
+    defRet: {
+      '現金':       (gv('cashReturn')!=='' ? +gv('cashReturn') : 0.2)/100,
+      '株式':       (gv('stockReturn')!=='' ? +gv('stockReturn') : 5)/100,
+      '投信(課税)': (gv('fundTaxReturn')!=='' ? +gv('fundTaxReturn') : 5)/100,
+      'NISA':       (gv('nisaReturn')!=='' ? +gv('nisaReturn') : 5)/100,
+      '保険':       (gv('insuranceReturn')!=='' ? +gv('insuranceReturn') : 2)/100,
+      '年金':       (gv('pensionFundReturn')!=='' ? +gv('pensionFundReturn') : 3)/100,
+      '持株会':     (gv('stockReturn')!=='' ? +gv('stockReturn') : 5)/100,
+      '持株会':     (gv('stockReturn')!=='' ? +gv('stockReturn') : 5)/100,
+      '不動産':     0.02,
+      'その他':     0,
+    },
+    insuranceTaxRate:  gv('insuranceTaxRate')!=='' ? +gv('insuranceTaxRate') : 20,
+    retirementTaxRate: gv('retirementTaxRate')!=='' ? +gv('retirementTaxRate') : 10,
+    serviceYears:      gv('serviceYears')!=='' ? +gv('serviceYears') : 38,
+    retirementBonus:   (function() {
+      var t = document.querySelector('input[name="retireType"]:checked');
+      var type = t ? t.value : 'lump';
+      if (type === 'none') return 0;
+      if (type === 'lump') return gv('retirementBonus')!=='' ? +gv('retirementBonus') : 0;
+      // DC: 退職時残高を計算
+      var bal    = gv('dcBalance')!=='' ? +gv('dcBalance') : 0;
+      var annual = gv('dcAnnual')!==''  ? +gv('dcAnnual')  : 0;
+      var ret    = gv('dcReturn')!==''  ? +gv('dcReturn')/100 : 0;
+      var ca     = gv('currentAge')!=='' ? +gv('currentAge') : 0;
+      var ra     = gv('retireAge')!==''  ? +gv('retireAge')  : 0;
+      var years  = Math.max(0, ra - ca);
+      var amt = bal;
+      for (var i=0; i<years; i++) { amt = amt*(1+ret)+annual; }
+      return Math.round(amt);
+    })(),
+    // 退職所得控除額を計算（万円）
+    get dcDeduction() {
+      const y = this.serviceYears;
+      return y <= 20 ? 40*y : 800 + 70*(y-20);
+    }
+  };
+  cfg.pensionStartAge = getPensionStartAge(cfg);
+  cfg.pensionAmount   = getPensionAmount(cfg);
+
+  const rentSched   = getRentSchedule();
+  const dependents  = getDependents();
+  // 住居形態
+  const housingTypeD = (document.querySelector('input[name="housingTypeD"]:checked') || {}).value || 'rent';
+  const homeMonthly  = parseFloat((document.getElementById('homeMonthly')||{}).value) || 0;
+  const homeYearsD   = parseInt((document.getElementById('homeYears')||{}).value)    || 0;
+  const homeTax      = parseFloat((document.getElementById('homeTax')||{}).value)    || 0;
+  const homeReserve  = parseFloat((document.getElementById('homeReserve')||{}).value)|| 0;
+  const homeLoanAnn  = homeMonthly * 12;
+
+  // DC退職所得控除の一回適用フラグ
+  const dcUsed = { used: false };
+
+  // Build asset states — track cost basis for tax calculation
+  let states = getAssets().map(a => ({
+    ...a,
+    cur:       a.balance,
+    costBasis: a.costBasisInput !== undefined ? a.costBasisInput : a.balance,
+    effRet:    a.ret !== null ? a.ret/100 : cfg.defRet[a.category],
+  }));
+
+  // Ensure a cash bucket exists
+  const hasCash = states.some(a => a.category==='現金');
+  if (!hasCash) states.push({category:'現金',name:'現金',cur:0,effRet:cfg.defRet['現金'],annual:0,accumEnd:999,drawStart:999,drawAnnual:0,drawEnd:999});
+
+  const rows = [];
+  let bankruptAge = null;
+  let infl = 1;
+
+  for (let age = cfg.currentAge; age <= cfg.endAge; age++) {
+    const year = CY + (age - cfg.currentAge);
+    const isRetired  = age >= cfg.retireAge;
+    const isExtended = cfg.hasExtension && age >= cfg.retireAge && age < cfg.extensionAge;
+    const hasPension = age >= cfg.pensionStartAge;
+
+    // --- INCOME ---
+    let income = 0;
+    if (!isRetired) {
+      income = cfg.annualIncome * Math.pow(1 + cfg.incomeGrowth/100, age-cfg.currentAge);
+    } else if (isExtended) {
+      income = cfg.extensionIncome;
+    }
+    if (hasPension) income += cfg.pensionAmount;
+    // 退職金：退職年に現金へ一括加算
+    if (age === cfg.retireAge && cfg.retirementBonus > 0) {
+      const ci = states.findIndex(a => a.category === '現金');
+      if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur + cfg.retirementBonus };
+    }
+
+    // --- RENT & EXPENSE ---
+    let rentAnn;
+    if (housingTypeD === 'own') {
+      const elapsed = age - cfg.currentAge;
+      const loanPart = (homeMonthly > 0 && homeYearsD > 0 && elapsed < homeYearsD) ? homeLoanAnn : 0;
+      rentAnn = loanPart + homeTax + homeReserve;
+    } else {
+      rentAnn = rentForAge(rentSched, age);
+    }
+    let baseExp;
+    if (!isRetired)                                        baseExp = (cfg.activeExpense + cfg.eventExpense) * infl;
+    else if (age>=cfg.reduceExpenseAge && cfg.reducedExpense>0) baseExp = cfg.reducedExpense * infl;
+    else                                                   baseExp = cfg.retireExpense * infl;
+    const depCost = depCostForYear(dependents, year);
+    const expense = baseExp + rentAnn + depCost;
+
+    // --- GROW ASSETS (運用益を付加、同時にcostBasisは変わらない) ---
+    states = states.map(a => ({ ...a, cur: a.cur * (1 + a.effRet) }));
+
+    // --- ACCUMULATION: 現金から引き落として投資資産へ積立 ---
+    let accumDeducted = 0;
+    states = states.map(a => {
+      if (!isRetired && age < a.accumEnd && a.annual > 0 && a.category !== '現金') {
+        accumDeducted += a.annual;
+        return { ...a, cur: a.cur + a.annual, costBasis: a.costBasis + a.annual };
+      }
+      return a;
+    });
+    // 現金資産から積立額を差し引く（1つ目の現金に集約）
+    const ci = states.findIndex(a => a.category === '現金');
+    if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur - accumDeducted };
+
+    // --- PLANNED DRAWDOWN（計画売却→課税考慮して現金化）---
+    let plannedSellNet = 0;
+    states = states.map(a => {
+      if (a.category === '現金') return a;
+      if (age >= a.drawStart && age <= a.drawEnd && (a.drawAnnual > 0 || a.drawAnnual === Infinity)) {
+        const gross = isFinite(a.drawAnnual) ? Math.min(a.drawAnnual, a.cur) : a.cur; // Infinity=全額売却
+        // 売却割合に応じてcostBasisも比例消費
+        const ratio = a.cur > 0 ? gross / a.cur : 0;
+        const basisConsumed = a.costBasis * ratio;
+        const gain = Math.max(0, gross - basisConsumed);
+        const { net, tax } = calcTax(a.category, gross, basisConsumed, cfg, dcUsed);
+        plannedSellNet += net;
+        return { ...a, cur: a.cur - gross, costBasis: Math.max(0, a.costBasis - basisConsumed) };
+      }
+      return a;
+    });
+    if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur + plannedSellNet };
+
+    // --- CASH FLOW ---
+    const cf = income - expense;
+    states[ci] = { ...states[ci], cur: states[ci].cur + cf };
+
+    // --- AUTO SELL（現金不足 → 利回り低い順に売却、課税考慮）---
+    let cashNow = states.filter(a=>a.category==='現金').reduce((s,a)=>s+a.cur,0);
+    let autoSell = 0;
+
+    if (cashNow < cfg.minCash) {
+      let needed = cfg.minCash - cashNow + cfg.sellBuffer;
+      const candidates = states
+        .map((a,idx) => ({...a, idx}))
+        .filter(a => a.category !== '現金' && a.cur > 0)
+        .sort((a,b) => a.effRet - b.effRet);
+
+      for (const cand of candidates) {
+        if (needed <= 0) break;
+        // 税引後手取りがneededを満たすまで売却（課税資産は逆算）
+        const st = states[cand.idx];
+        // 税引後net=neededとなるgrossを逆算
+        // sep(20.315%): gross*(1-(1-basisRatio)*0.20315) = needed
+        // insurance: gross - (gross-basis-50)/2*rate ≈ rough
+        // For simplicity: iterate or use linear approximation
+        const basisRatio0 = st.cur > 0 ? st.costBasis / st.cur : 1;
+        const type0 = CAT_TAX_TYPE[st.category] || 'none';
+        let grossEst;
+        if (type0 === 'none') {
+          grossEst = needed;
+        } else if (type0 === 'sep') {
+          const netRatio = 1 - (1 - basisRatio0) * SEP_RATE;
+          grossEst = netRatio > 0 ? needed / netRatio : needed * 1.3;
+        } else if (type0 === 'insurance') {
+          // net ≈ gross - max(0, gross*(1-basisRatio0)-50)/2 * rate
+          // approximate: gross ≈ needed * 1.1
+          grossEst = needed * 1.15;
+        } else { // retirement
+          grossEst = needed * 1.1;
+        }
+        const gross = Math.min(grossEst, st.cur);
+        const basisConsumed = st.cur > 0 ? (st.costBasis / st.cur) * gross : 0;
+        const { net, tax } = calcTax(st.category, gross, basisConsumed, cfg, dcUsed);
+        states[cand.idx] = { ...st, cur: st.cur - gross, costBasis: Math.max(0, st.costBasis - basisConsumed) };
+        if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur + net };
+        needed   -= net;
+        autoSell += net;
+      }
+    }
+
+    // --- CASH BALANCING: 最初の現金バケツがマイナスなら他の現金から充当 ---
+    // (CF・積立・売却収入は全てci=最初の現金に集約されるため、残高がマイナスになりうる)
+    if (ci >= 0 && states[ci].cur < 0) {
+      let deficit = -states[ci].cur;
+      states[ci] = { ...states[ci], cur: 0 };
+      // ci以外の現金バケツから順に充当（残高多い順）
+      const otherCash = states
+        .map((a, idx) => ({ ...a, idx }))
+        .filter(a => a.category === '現金' && a.idx !== ci && a.cur > 0)
+        .sort((a, b) => b.cur - a.cur);
+      for (const oc of otherCash) {
+        if (deficit <= 0) break;
+        const take = Math.min(deficit, states[oc.idx].cur);
+        states[oc.idx] = { ...states[oc.idx], cur: states[oc.idx].cur - take };
+        deficit -= take;
+      }
+      // それでも足りない場合はci残高をマイナスのまま（既存の挙動と同じ）
+      if (deficit > 0) states[ci] = { ...states[ci], cur: -deficit };
+    }
+
+    // --- SNAPSHOT ---
+    const cashBal   = Math.max(0, states.filter(a=>a.category==='現金').reduce((s,a)=>s+a.cur,0));
+    const investBal = Math.max(0, states.filter(a=>a.category!=='現金').reduce((s,a)=>s+a.cur,0));
+    const total     = cashBal + investBal;
+
+    if (total<=0 && !bankruptAge) bankruptAge = age;
+
+    let status = '';
+    if (total<=0)                       status = '⚠ 資産枯渇';
+    else if (age===cfg.retireAge)       status = '退職';
+    else if (cfg.hasExtension && age===cfg.extensionAge) status = '延長終了';
+    else if (age===cfg.pensionStartAge) status = '年金開始';
+
+    rows.push({
+      age, year,
+      income:    Math.round(income),
+      rent:      Math.round(rentAnn),
+      livingExp: Math.round(baseExp),
+      depCost:   Math.round(depCost),
+      expense:   Math.round(expense),
+      cf:        Math.round(cf),
+      accum:     Math.round(accumDeducted),
+
+      cash:      Math.round(cashBal),
+      invest:    Math.round(investBal),
+      total:     Math.round(total),
+      autoSell:  Math.round(autoSell + plannedSellNet),
+      status,
+      bankrupt:  total <= 0,
+      assetSnap: states.map(a => ({ name: a.name, category: a.category, cur: Math.round(Math.max(0, a.cur)) })),
+    });
+
+    infl *= (1 + cfg.inflationRate);
+  }
+
+  showResults(rows, cfg);
+}
+
+// ================================================
+//  MONTE CARLO ENGINE
+// ================================================
+
+// 中央値ラインの年次明細を生成（パーセンタイル配列から直接組み立て）
+function buildAssetSnapRows(cfg, rentSched, dependents, hp) {
+  // 決定論的（σ=0）で1回走行し、各年の資産別残高スナップを返す
+  var dcUsed2 = { used: false };
+  var states2 = getAssets().map(function(a) {
+    return {
+      category: a.category, name: a.name,
+      cur: a.balance,
+      costBasis: a.costBasisInput !== undefined ? a.costBasisInput : a.balance,
+      effRet: a.ret !== null ? a.ret/100 : cfg.defRet[a.category],
+      annual: a.annual, accumEnd: a.accumEnd,
+      drawStart: a.drawStart, drawAnnual: a.drawAnnual, drawEnd: a.drawEnd
+    };
+  });
+  var hasCash2 = states2.some(function(a){ return a.category==='現金'; });
+  if (!hasCash2) states2.push({category:'現金',name:'現金',cur:0,effRet:cfg.defRet['現金']||0,annual:0,accumEnd:999,drawStart:999,drawAnnual:0,drawEnd:999});
+  var snaps = [];
+  var CY3 = new Date().getFullYear();
+  for (var age2 = cfg.currentAge; age2 <= cfg.endAge; age2++) {
+    var year3 = CY3 + (age2 - cfg.currentAge);
+    var isR2 = age2 >= cfg.retireAge;
+    var hasPen2 = age2 >= cfg.pensionStartAge;
+    // 退職金
+    if (age2 === cfg.retireAge && cfg.retirementBonus > 0) {
+      var ci3 = states2.findIndex(function(a){ return a.category==='現金'; });
+      if (ci3 >= 0) states2[ci3] = Object.assign({}, states2[ci3], { cur: states2[ci3].cur + cfg.retirementBonus });
+    }
+    // 住居費
+    var rentAnn3;
+    if (hp.housingTypeD === 'own') {
+      var elapsed3 = age2 - cfg.currentAge;
+      var loan3 = (hp.homeMonthly > 0 && hp.homeYearsD > 0 && elapsed3 < hp.homeYearsD) ? hp.homeLoanAnn : 0;
+      rentAnn3 = loan3 + hp.homeTax + hp.homeReserve;
+    } else {
+      rentAnn3 = rentForAge(rentSched, age2);
+    }
+    // 収支
+    var inc3 = 0;
+    if (!isR2) inc3 = cfg.annualIncome * Math.pow(1 + cfg.incomeGrowth/100, age2-cfg.currentAge);
+    else if (cfg.hasExtension && age2 >= cfg.retireAge && age2 < cfg.extensionAge) inc3 = cfg.extensionIncome;
+    if (hasPen2) inc3 += cfg.pensionAmount;
+    var infl3 = Math.pow(1 + cfg.inflationRate, age2-cfg.currentAge);
+    var baseExp3 = !isR2 ? (cfg.activeExpense + cfg.eventExpense)*infl3
+      : (age2>=cfg.reduceExpenseAge && cfg.reducedExpense>0) ? cfg.reducedExpense*infl3
+      : cfg.retireExpense*infl3;
+    var dep3 = depCostForYear(getDependents(), year3);
+    var exp3 = baseExp3 + rentAnn3 + dep3;
+    // 運用（σ=0で確定的）
+    states2 = states2.map(function(a){ return Object.assign({}, a, { cur: a.cur * (1 + a.effRet) }); });
+    // 積立
+    var accum3 = 0;
+    states2 = states2.map(function(a) {
+      if (!isR2 && age2 < a.accumEnd && a.annual > 0 && a.category !== '現金') {
+        accum3 += a.annual;
+        return Object.assign({}, a, { cur: a.cur + a.annual, costBasis: a.costBasis + a.annual });
+      }
+      return a;
+    });
+    var ci4 = states2.findIndex(function(a){ return a.category==='現金'; });
+    if (ci4 >= 0) states2[ci4] = Object.assign({}, states2[ci4], { cur: states2[ci4].cur - accum3 });
+    // 計画売却（簡略：gross=net）
+    var planNet = 0;
+    states2 = states2.map(function(a) {
+      if (a.category === '現金') return a;
+      if (age2 >= a.drawStart && age2 <= a.drawEnd && (a.drawAnnual > 0 || a.drawAnnual === Infinity)) {
+        var gross3 = isFinite(a.drawAnnual) ? Math.min(a.drawAnnual, a.cur) : a.cur;
+        var ratio3 = a.cur > 0 ? gross3/a.cur : 0;
+        var basis3 = a.costBasis * ratio3;
+        var result3 = calcTax(a.category, gross3, basis3, cfg, dcUsed2);
+        planNet += result3.net;
+        return Object.assign({}, a, { cur: a.cur - gross3, costBasis: Math.max(0, a.costBasis - basis3) });
+      }
+      return a;
+    });
+    if (ci4 >= 0) states2[ci4] = Object.assign({}, states2[ci4], { cur: states2[ci4].cur + planNet });
+    // CF
+    var cf3 = inc3 - exp3;
+    if (ci4 >= 0) states2[ci4] = Object.assign({}, states2[ci4], { cur: states2[ci4].cur + cf3 });
+    // 自動売却（簡略）
+    var cashNow3 = states2.filter(function(a){ return a.category==='現金'; }).reduce(function(s,a){ return s+a.cur; }, 0);
+    if (cashNow3 < cfg.minCash) {
+      var needed3 = cfg.minCash - cashNow3 + cfg.sellBuffer;
+      var cands3 = states2.map(function(a,idx){ return Object.assign({},a,{idx:idx}); })
+        .filter(function(a){ return a.category!=='現金' && a.cur>0; })
+        .sort(function(a,b){ return a.effRet-b.effRet; });
+      for (var ci5=0; ci5<cands3.length && needed3>0; ci5++) {
+        var cand3 = cands3[ci5];
+        var st3 = states2[cand3.idx];
+        var gross4 = Math.min(needed3, st3.cur);
+        var basis4 = st3.cur > 0 ? (st3.costBasis/st3.cur)*gross4 : 0;
+        var res4 = calcTax(st3.category, gross4, basis4, cfg, dcUsed2);
+        states2[cand3.idx] = Object.assign({}, st3, { cur: st3.cur-gross4, costBasis: Math.max(0, st3.costBasis-basis4) });
+        if (ci4>=0) states2[ci4] = Object.assign({}, states2[ci4], { cur: states2[ci4].cur+res4.net });
+        needed3 -= res4.net;
+      }
+    }
+    // cash balancing
+    if (ci4>=0 && states2[ci4].cur<0) {
+      var def3 = -states2[ci4].cur;
+      states2[ci4] = Object.assign({}, states2[ci4], { cur: 0 });
+      var oth3 = states2.map(function(a,idx){ return Object.assign({},a,{idx:idx}); })
+        .filter(function(a){ return a.category==='現金' && a.idx!==ci4 && a.cur>0; })
+        .sort(function(a,b){ return b.cur-a.cur; });
+      for (var oi=0; oi<oth3.length && def3>0; oi++) {
+        var take3 = Math.min(def3, states2[oth3[oi].idx].cur);
+        states2[oth3[oi].idx] = Object.assign({}, states2[oth3[oi].idx], { cur: states2[oth3[oi].idx].cur - take3 });
+        def3 -= take3;
+      }
+      if (def3 > 0) states2[ci4] = Object.assign({}, states2[ci4], { cur: -def3 });
+    }
+    snaps.push({ age: age2, assetSnap: states2.map(function(a){ return { name: a.name||a.category, category: a.category, cur: Math.round(Math.max(0, a.cur)) }; }) });
+  }
+  return snaps;
+}
+
+function buildMedianRows(cfg, rentSched, dependents, hp, cashMedianArr, p10arr, p50arr, p90arr) {
+  const CY2 = new Date().getFullYear();
+  const rows = [];
+  for (let i = 0; i < p50arr.length; i++) {
+    const age  = cfg.currentAge + i;
+    const year = CY2 + i;
+    const isRetired = age >= cfg.retireAge;
+    const isExt = cfg.hasExtension && age >= cfg.retireAge && age < cfg.extensionAge;
+    const hasPension = age >= cfg.pensionStartAge;
+    let income = 0;
+    if (!isRetired) income = cfg.annualIncome * Math.pow(1 + cfg.incomeGrowth/100, i);
+    else if (isExt) income = cfg.extensionIncome;
+    if (hasPension) income += cfg.pensionAmount;
+    let rentAnn;
+    if (hp.housingTypeD === 'own') {
+      const loanPart = (hp.homeMonthly > 0 && hp.homeYearsD > 0 && i < hp.homeYearsD) ? hp.homeLoanAnn : 0;
+      rentAnn = loanPart + hp.homeTax + hp.homeReserve;
+    } else {
+      rentAnn = rentForAge(rentSched, age);
+    }
+    const infl = Math.pow(1 + cfg.inflationRate, i);
+    let baseExp;
+    if (!isRetired)                                              baseExp = (cfg.activeExpense + cfg.eventExpense) * infl;
+    else if (age>=cfg.reduceExpenseAge && cfg.reducedExpense>0) baseExp = cfg.reducedExpense * infl;
+    else                                                         baseExp = cfg.retireExpense * infl;
+    const depCost = depCostForYear(dependents, year);
+    const expense = baseExp + rentAnn + depCost;
+    const cf = income - expense;
+    const total = p50arr[i];
+    const cash  = cashMedianArr[i] ?? 0;
+    let status = '';
+    if (total<=0) status='⚠ 資産枯渇';
+    else if (age===cfg.retireAge) status='退職';
+    else if (age===cfg.pensionStartAge) status='年金開始';
+    rows.push({
+      age, year,
+      income:   Math.round(income),
+      rent:     Math.round(rentAnn),
+      livingExp:Math.round(baseExp),
+      expense:  Math.round(expense),
+      cf:       Math.round(cf),
+      cash,
+      invest:   Math.max(0, total - cash),
+      total,
+      p10:      p10arr[i],
+      p90:      p90arr[i],
+      status,
+      bankrupt: total <= 0
+    });
+  }
+  return rows;
+}
+
+// Box-Muller法で標準正規乱数を生成
+// シード付き乱数（Mulberry32）- 同一入力で同一結果を保証
+function makeRng(seed) {
+  var s = seed >>> 0;
+  return function() {
+    s = (s + 0x6D2B79F5) >>> 0;
+    var t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) >>> 0;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// 入力条件からシードを生成（同一入力→同一シード）
+function makeSeed(cfg, sigma) {
+  var str = [cfg.currentAge, cfg.retireAge, cfg.endAge, cfg.annualIncome,
+             cfg.retireExpense, cfg.annualPension, sigma].join('|');
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = (Math.imul(h, 16777619)) >>> 0;
+  }
+  return h;
+}
+
+var _rng = Math.random; // デフォルト（初期化前）
+function randNorm() {
+  var u = 0, v = 0;
+  while(u === 0) u = _rng();
+  while(v === 0) v = _rng();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+// 1回分のMCシミュレーション（effRetに毎年ノイズを加える）
+function runOneTrial(cfg, rentSched, dependents, housingParams, sigma, inflShock) {
+  const { housingTypeD, homeMonthly, homeYearsD, homeTax, homeReserve, homeLoanAnn } = housingParams;
+  const dcUsed = { used: false };
+  let states = getAssets().map(a => ({
+    ...a,
+    cur:       a.balance,
+    costBasis: a.costBasisInput !== undefined ? a.costBasisInput : a.balance,
+    effRet:    a.ret !== null ? a.ret/100 : cfg.defRet[a.category],
+  }));
+  const hasCash = states.some(a => a.category==='現金');
+  if (!hasCash) states.push({category:'現金',name:'現金',cur:0,effRet:cfg.defRet['現金'],annual:0,accumEnd:999,drawStart:999,drawAnnual:0,drawEnd:999});
+
+  const totals = [];
+  const cashArr = [];
+  const cfArr = [];
+  let infl = 1;
+  let bust = false;
+
+  for (let age = cfg.currentAge; age <= cfg.endAge; age++) {
+    const year = CY + (age - cfg.currentAge);
+    const isRetired  = age >= cfg.retireAge;
+    const isExtended = cfg.hasExtension && age >= cfg.retireAge && age < cfg.extensionAge;
+    const hasPension = age >= cfg.pensionStartAge;
+
+    // 収入
+    let income = 0;
+    if (!isRetired) income = cfg.annualIncome * Math.pow(1 + cfg.incomeGrowth/100, age-cfg.currentAge);
+    else if (isExtended) income = cfg.extensionIncome;
+    if (hasPension) income += cfg.pensionAmount;
+    if (age === cfg.retireAge && cfg.retirementBonus > 0) {
+      const ci0 = states.findIndex(a => a.category==='現金');
+      if (ci0 >= 0) states[ci0] = { ...states[ci0], cur: states[ci0].cur + cfg.retirementBonus };
+    }
+
+    // 住居費
+    let rentAnn;
+    if (housingTypeD === 'own') {
+      const elapsed = age - cfg.currentAge;
+      const loanPart = (homeMonthly > 0 && homeYearsD > 0 && elapsed < homeYearsD) ? homeLoanAnn : 0;
+      rentAnn = loanPart + homeTax + homeReserve;
+    } else {
+      rentAnn = rentForAge(rentSched, age);
+    }
+
+    // インフレショック
+    let inflMult = infl;
+    if (inflShock && _rng() < 0.10) inflMult = infl * 1.02;
+
+    // 支出
+    let baseExp;
+    if (!isRetired)                                              baseExp = (cfg.activeExpense + cfg.eventExpense) * inflMult;
+    else if (age>=cfg.reduceExpenseAge && cfg.reducedExpense>0) baseExp = cfg.reducedExpense * inflMult;
+    else                                                         baseExp = cfg.retireExpense * inflMult;
+    const depCost = depCostForYear(dependents, year);
+    const expense = baseExp + rentAnn + depCost;
+
+    // 運用（毎年ランダムなリターンを付加）
+    // 現金以外の投資資産のみノイズを加える
+    const noise = sigma > 0 ? randNorm() * (sigma/100) : 0;
+    states = states.map(a => {
+      const ret = a.category === '現金' ? a.effRet : a.effRet + noise;
+      return { ...a, cur: a.cur * (1 + ret) };
+    });
+
+    // 積立
+    let accumDeducted = 0;
+    states = states.map(a => {
+      if (!isRetired && age < a.accumEnd && a.annual > 0 && a.category !== '現金') {
+        accumDeducted += a.annual;
+        return { ...a, cur: a.cur + a.annual, costBasis: a.costBasis + a.annual };
+      }
+      return a;
+    });
+    const ci = states.findIndex(a => a.category==='現金');
+    if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur - accumDeducted };
+
+    // 計画売却
+    let plannedSellNet = 0;
+    states = states.map(a => {
+      if (a.category === '現金') return a;
+      if (age >= a.drawStart && age <= a.drawEnd && (a.drawAnnual > 0 || a.drawAnnual === Infinity)) {
+        const gross = isFinite(a.drawAnnual) ? Math.min(a.drawAnnual, a.cur) : a.cur;
+        const ratio = a.cur > 0 ? gross / a.cur : 0;
+        const basisConsumed = a.costBasis * ratio;
+        const { net } = calcTax(a.category, gross, basisConsumed, cfg, dcUsed);
+        plannedSellNet += net;
+        return { ...a, cur: a.cur - gross, costBasis: Math.max(0, a.costBasis - basisConsumed) };
+      }
+      return a;
+    });
+    if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur + plannedSellNet };
+
+    // CF
+    const cf = income - expense;
+    if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur + cf };
+
+    // 自動売却
+    let cashNow = states.filter(a=>a.category==='現金').reduce((s,a)=>s+a.cur,0);
+    if (cashNow < cfg.minCash) {
+      let needed = cfg.minCash - cashNow + cfg.sellBuffer;
+      const candidates = states.map((a,idx)=>({...a,idx})).filter(a=>a.category!=='現金'&&a.cur>0).sort((a,b)=>a.effRet-b.effRet);
+      for (const cand of candidates) {
+        if (needed <= 0) break;
+        const st = states[cand.idx];
+        const basisRatio0 = st.cur > 0 ? st.costBasis / st.cur : 1;
+        const type0 = CAT_TAX_TYPE[st.category] || 'none';
+        let grossEst = type0==='none' ? needed : type0==='sep' ? needed/(1-(1-basisRatio0)*SEP_RATE) : needed*1.15;
+        const gross = Math.min(grossEst, st.cur);
+        const basisConsumed = st.cur > 0 ? (st.costBasis/st.cur)*gross : 0;
+        const { net } = calcTax(st.category, gross, basisConsumed, cfg, dcUsed);
+        states[cand.idx] = { ...st, cur: st.cur-gross, costBasis: Math.max(0,st.costBasis-basisConsumed) };
+        if (ci >= 0) states[ci] = { ...states[ci], cur: states[ci].cur+net };
+        needed -= net;
+      }
+    }
+
+    // Cash balancing
+    if (ci >= 0 && states[ci].cur < 0) {
+      let deficit = -states[ci].cur;
+      states[ci] = { ...states[ci], cur: 0 };
+      const otherCash = states.map((a,idx)=>({...a,idx})).filter(a=>a.category==='現金'&&a.idx!==ci&&a.cur>0).sort((a,b)=>b.cur-a.cur);
+      for (const oc of otherCash) {
+        if (deficit <= 0) break;
+        const take = Math.min(deficit, states[oc.idx].cur);
+        states[oc.idx] = { ...states[oc.idx], cur: states[oc.idx].cur-take };
+        deficit -= take;
+      }
+      if (deficit > 0) states[ci] = { ...states[ci], cur: -deficit };
+    }
+
+    const cashBal   = Math.max(0, states.filter(a=>a.category==='現金').reduce((s,a)=>s+a.cur,0));
+    const investBal = Math.max(0, states.filter(a=>a.category!=='現金').reduce((s,a)=>s+a.cur,0));
+    const total     = cashBal + investBal;
+    if (total <= 0 && !bust) bust = true;
+
+    totals.push(Math.round(total));
+    cashArr.push(Math.round(cashBal));
+    cfArr.push(Math.round(income - expense));
+    infl *= (1 + cfg.inflationRate);
+  }
+
+  return { totals, cashArr, cfArr, bust, finalTotal: totals[totals.length-1] };
+}
+
+function runSimulationMC() {
+  // 入力バリデーション（既存と同じ）
+  const errs = validateInputs();
+  if (errs > 0) return;
+
+  const cfg = buildCfg();
+  cfg.pensionStartAge = getPensionStartAge(cfg);
+  cfg.pensionAmount   = getPensionAmount(cfg);
+  // getterをiOS互換の数値に変換（Object.assignでコピー時にgetterが失われるため）
+  cfg.dcDeduction = (function(y){ return y<=20?40*y:800+70*(y-20); })(cfg.serviceYears);
+
+  // 乱数シードを入力条件から生成して固定（再現性確保）
+  _rng = makeRng(makeSeed(cfg, parseFloat(document.getElementById('mcSigma').value)||15));
+
+  const rentSched  = getRentSchedule();
+  const dependents = getDependents();
+  const housingTypeD = (document.querySelector('input[name="housingTypeD"]:checked')||{}).value||'rent';
+  const homeMonthly  = parseFloat((document.getElementById('homeMonthly')||{}).value)||0;
+  const homeYearsD   = parseInt((document.getElementById('homeYears')||{}).value)||0;
+  const homeTax      = parseFloat((document.getElementById('homeTax')||{}).value)||0;
+  const homeReserve  = parseFloat((document.getElementById('homeReserve')||{}).value)||0;
+  const housingParams = { housingTypeD, homeMonthly, homeYearsD, homeTax, homeReserve, homeLoanAnn: homeMonthly*12 };
+
+  const trials    = parseInt(document.getElementById('mcTrials').value)||3000;
+  const sigma     = parseFloat(document.getElementById('mcSigma').value)||15;
+  const target    = parseFloat(document.getElementById('mcTarget').value)||0;
+  const inflShock = document.getElementById('mcInflationShock').checked;
+
+  const years = cfg.endAge - cfg.currentAge + 1;
+
+  // 全試行を実行
+  const allTotals = Array.from({length: years}, ()=>[]);
+  const allCash   = Array.from({length: years}, ()=>[]);
+  const allCf     = Array.from({length: years}, ()=>[]);
+  let bustCount = 0;
+  let targetCount = 0;
+
+  for (let t = 0; t < trials; t++) {
+    const res = runOneTrial(cfg, rentSched, dependents, housingParams, sigma, inflShock);
+    if (res.bust) bustCount++;
+    if (target > 0 && res.finalTotal >= target) targetCount++;
+    for (let i = 0; i < years; i++) {
+      allTotals[i].push(res.totals[i]);
+      allCash[i].push(res.cashArr[i]);
+      allCf[i].push(res.cfArr[i]);
+    }
+  }
+
+  // パーセンタイル計算
+  function pct(arr, p) {
+    const sorted = [...arr].sort((a,b)=>a-b);
+    const idx = Math.floor(sorted.length * p / 100);
+    return sorted[Math.min(idx, sorted.length-1)];
+  }
+
+  const ages = Array.from({length: years}, (_,i) => cfg.currentAge + i);
+  const p10  = allTotals.map(a => pct(a, 10));
+  const p25  = allTotals.map(a => pct(a, 25));
+  const p50  = allTotals.map(a => pct(a, 50));
+  const p75  = allTotals.map(a => pct(a, 75));
+  const p90  = allTotals.map(a => pct(a, 90));
+  const cashMedian = allCash.map(a => pct(a, 50));
+  const cfMedian   = allCf.map(a => pct(a, 50));
+
+  const bustPct   = (bustCount / trials * 100).toFixed(1);
+  const safePct   = (100 - parseFloat(bustPct)).toFixed(1);
+  const targetPct = target > 0 ? (targetCount / trials * 100).toFixed(1) : null;
+
+
+  // 資産寿命（各パーセンタイルで枯渇する年齢）
+  function lifeAge(arr, thresh) {
+    // pct=threshで枯渇する年齢を各試行から計算
+    // ここでは既計算のp10/p50/p90から推計（枯渇=0以下の最初の年齢）
+    // 精度のため別途計算
+    let count = 0;
+    for (let i = 0; i < arr.length; i++) { if (arr[i] <= 0) { return ages[i]; } }
+    return cfg.endAge; // 終了まで生き残り
+  }
+  // 各パーセンタイルラインから資産寿命を推定
+  const lifeP50 = lifeAge(p50);
+  const lifeP10 = lifeAge(p10);
+  const lifeP90 = lifeAge(p90);
+
+  // 中間年齢ごとの中央値（5歳刻み）
+  const milestones = [];
+  for (let a = cfg.retireAge; a <= cfg.endAge; a += 5) {
+    const idx = a - cfg.currentAge;
+    if (idx >= 0 && idx < p50.length) milestones.push({ age: a, val: p50[idx] });
+  }
+  // 終了年齢も追加
+  if (!milestones.length || milestones[milestones.length-1].age !== cfg.endAge) {
+    milestones.push({ age: cfg.endAge, val: p50[p50.length-1] });
+  }
+
+  // 枯渇確率（特定年齢まで）：各試行の結果から計算
+  // allTotals[i]は経過i年目の全試行の残高
+  function bustByAge(targetAge) {
+    const idx = targetAge - cfg.currentAge;
+    if (idx < 0 || idx >= allTotals.length) return null;
+    const bustAt = allTotals[idx].filter(v => v <= 0).length;
+    return (bustAt / trials * 100).toFixed(1);
+  }
+  const midAge = Math.round((cfg.retireAge + cfg.endAge) / 2 / 5) * 5; // 中間の5歳刻み年齢
+  const bustMid = bustByAge(midAge);
+  const bustEnd = bustByAge(cfg.endAge);
+
+  // 安全支出の計算（安全確率80%を維持する退職後支出を二分探索）
+  // ※ safeExpは「退職後の生活費（住居費除く）」の安全水準
+  // 住居費は固定費なので別途加算して表示する
+  const safeHp = {
+    housingTypeD: housingTypeD,
+    homeMonthly: homeMonthly, homeYearsD: homeYearsD,
+    homeTax: homeTax, homeReserve: homeReserve, homeLoanAnn: homeMonthly * 12
+  };
+  // 退職後の住居費（固定）を計算
+  const retireHousingAnn = (function() {
+    if (housingTypeD === 'own') {
+      return homeTax + homeReserve;
+    } else {
+      return rentForAge(getRentSchedule(), cfg.retireAge);
+    }
+  })();
+
+  // ─── 安全支出の計算（仕様書に基づく正式実装）───
+  // 現在の入力条件を固定し、退職後年間支出1変数だけを探索する
+  // 他の条件は一切変えない・再計算しない
+
+  function makeCfgMod(expR) {
+    return {
+      currentAge: cfg.currentAge, retireAge: cfg.retireAge,
+      hasExtension: cfg.hasExtension, extensionAge: cfg.extensionAge,
+      endAge: cfg.endAge, annualIncome: cfg.annualIncome,
+      incomeGrowth: cfg.incomeGrowth, extensionIncome: cfg.extensionIncome,
+      pensionTiming: cfg.pensionTiming, pensionFixedAge: cfg.pensionFixedAge,
+      pensionDeferAge: cfg.pensionDeferAge, annualPension: cfg.annualPension,
+      pensionStartAge: cfg.pensionStartAge, pensionAmount: cfg.pensionAmount,
+      activeExpense: cfg.activeExpense, retireExpense: expR,
+      reduceExpenseAge: cfg.reduceExpenseAge, reducedExpense: cfg.reducedExpense,
+      eventExpense: cfg.eventExpense, minCash: cfg.minCash,
+      sellBuffer: cfg.sellBuffer, inflationRate: cfg.inflationRate,
+      defRet: cfg.defRet,
+      insuranceTaxRate: cfg.insuranceTaxRate, retirementTaxRate: cfg.retirementTaxRate,
+      serviceYears: cfg.serviceYears, retirementBonus: cfg.retirementBonus,
+      dcDeduction: cfg.dcDeduction
+    };
+  }
+
+  // 探索上限：総資産を退職後年数で割った目安 + 年金
+  const retireYears = cfg.endAge - cfg.retireAge;
+  const totalAssets = getAssets().reduce(function(s,a){ return s+a.balance; }, 0);
+  const searchHi = Math.min(
+    retireYears > 0 ? Math.round(totalAssets / retireYears / 10) * 10 * 2 + cfg.pensionAmount : 5000,
+    30000
+  );
+
+  // 安全支出は廃止（混乱を避けるため非表示）
+  const safeExpMC = null;
+  const safeExpDet = null;
+  const safeExp = null;
+  const safeExpTotal = null;
+  const safeExpDetTotal = null;
+
+  // 中央値の年次明細を生成（詳細版と同様のロジックで1回実行）
+  const housingTypeDMR = (document.querySelector('input[name="housingTypeD"]:checked')||{}).value||'rent';
+  const housingParamsMR = {
+    housingTypeD: housingTypeDMR,
+    homeMonthly:  parseFloat((document.getElementById('homeMonthly')||{}).value)||0,
+    homeYearsD:   parseInt((document.getElementById('homeYears')||{}).value)||0,
+    homeTax:      parseFloat((document.getElementById('homeTax')||{}).value)||0,
+    homeReserve:  parseFloat((document.getElementById('homeReserve')||{}).value)||0,
+    homeLoanAnn:  (parseFloat((document.getElementById('homeMonthly')||{}).value)||0)*12
+  };
+  const medianRows = buildMedianRows(cfg, rentSched, dependents, housingParamsMR, cashMedian, p10, p50, p90);
+  const assetSnaps = buildAssetSnapRows(cfg, rentSched, dependents, housingParamsMR);
+
+  showResultsMC({
+    ages, p10, p25, p50, p75, p90,
+    cashMedian, cfMedian,
+    bustPct, safePct, targetPct, target,
+    trials, sigma, cfg,
+    bustCount,
+    lifeP10, lifeP50, lifeP90,
+    milestones,
+    bustMid, bustEnd, midAge,
+    safeExp, safeExpTotal, retireHousingAnn,
+    safeExpMC, safeExpDet, safeExpDetTotal,
+    medianRows, assetSnaps,
+    safeHp, rentSched, dependents, sigma, inflShock
+  });
+}
+
+// buildCfgとvalidateInputsを分離（runSimulationから抽出）
+function buildCfg() {
+  return {
+    currentAge:      +gv('currentAge'),
+    retireAge:       +gv('retireAge'),
+    hasExtension:    document.getElementById('hasExtension').checked,
+    extensionAge:    +gv('extensionAge')||0,
+    endAge:          +gv('endAge'),
+    annualIncome:    +gv('annualIncome')||0,
+    incomeGrowth:    +gv('incomeGrowth')||0,
+    extensionIncome: +gv('extensionIncome')||0,
+    pensionTiming:   (document.querySelector('input[name="pensionTiming"]:checked')||{}).value||'retire_next',
+    pensionFixedAge: +gv('pensionFixedAge')||65,
+    pensionDeferAge: +gv('pensionDeferAge')||70,
+    annualPension:   +gv('annualPension')||0,
+    activeExpense:   +gv('activeExpense')||0,
+    retireExpense:   +gv('retireExpense')||0,
+    reduceExpenseAge:+gv('reduceExpenseAge')||999,
+    reducedExpense:  +gv('reducedExpense')||0,
+    eventExpense:    +gv('eventExpense')||0,
+    minCash:         +gv('minCash')||0,
+    sellBuffer:      +gv('sellBuffer')||0,
+    inflationRate:   +gv('inflationRate')/100||0,
+    defRet: {
+      '現金':       (gv('cashReturn')!==''?+gv('cashReturn'):0.2)/100,
+      '株式':       (gv('stockReturn')!==''?+gv('stockReturn'):5)/100,
+      '投信(課税)': (gv('fundTaxReturn')!==''?+gv('fundTaxReturn'):5)/100,
+      'NISA':       (gv('nisaReturn')!==''?+gv('nisaReturn'):5)/100,
+      '保険':       (gv('insuranceReturn')!==''?+gv('insuranceReturn'):2)/100,
+      '年金':       (gv('pensionFundReturn')!==''?+gv('pensionFundReturn'):3)/100,
+      '持株会':     (gv('stockReturn')!==''?+gv('stockReturn'):5)/100,
+      '不動産':     0.02,
+      'その他':     0,
+    },
+    insuranceTaxRate:  gv('insuranceTaxRate')!==''?+gv('insuranceTaxRate'):20,
+    retirementTaxRate: gv('retirementTaxRate')!==''?+gv('retirementTaxRate'):10,
+    serviceYears:      gv('serviceYears')!==''?+gv('serviceYears'):38,
+    retirementBonus:   (function() {
+      var t = document.querySelector('input[name="retireType"]:checked');
+      var type = t?t.value:'lump';
+      if (type==='none') return 0;
+      if (type==='lump') return gv('retirementBonus')!==''?+gv('retirementBonus'):0;
+      var bal=gv('dcBalance')!==''?+gv('dcBalance'):0;
+      var annual=gv('dcAnnual')!==''?+gv('dcAnnual'):0;
+      var ret=gv('dcReturn')!==''?+gv('dcReturn')/100:0;
+      var ca=gv('currentAge')!==''?+gv('currentAge'):0;
+      var ra=gv('retireAge')!==''?+gv('retireAge'):0;
+      var years=Math.max(0,ra-ca); var amt=bal;
+      for(var i=0;i<years;i++){amt=amt*(1+ret)+annual;}
+      return Math.round(amt);
+    })(),
+    get dcDeduction() { const y=this.serviceYears; return y<=20?40*y:800+70*(y-20); }
+  };
+}
+
+function validateInputs() {
+  let errs = 0;
+  function fail(id, msg) { const el=document.getElementById('err-'+id); if(el){el.textContent=msg;} errs++; }
+  function clr(id)       { const el=document.getElementById('err-'+id); if(el){el.textContent='';} }
+  ['currentAge','retireAge','endAge','extensionAge'].forEach(clr);
+  const ca=+gv('currentAge'), ra=+gv('retireAge'), ea=+gv('endAge');
+  if (!ca||ca<20||ca>80)   fail('currentAge','20〜80歳で入力');
+  if (!ra||ra<=ca)         fail('retireAge','現在年齢より大きい値が必要です');
+  if (!ea||ea<=ra)         fail('endAge','退職年齢より大きい値が必要です');
+  if (document.getElementById('hasExtension').checked) {
+    const xa=+gv('extensionAge');
+    if (!xa||xa<=ra||xa>ea) fail('extensionAge','退職〜終了年齢の間で入力してください');
+  }
+  return errs;
+}
+
+// ================================================
+//  RESULTS
+// ================================================
+function showResults(rows, cfg) {
+  // Pro版ではshowResultsMCを使うためこの関数は無効
+  if (!document.getElementById('totalChart')) return;
+  // Set print date
+  const pd = document.getElementById('printDate');
+  if (pd) {
+    const now = new Date();
+    const date = now.toLocaleDateString('ja-JP', {year:'numeric',month:'long',day:'numeric'});
+    const time = now.toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'});
+    pd.textContent = date + ' ' + time + ' 版';
+    pd.style.display = 'block';
+  }
+  document.getElementById('wizardContainer').style.display='none';
+  const rs = document.getElementById('resultsSection');
+  rs.style.display='block';
+
+  const last = rows[rows.length-1];
+  const bankruptAge = (rows.find(function(r){return r.bankrupt;})||{}).age||null;
+  const isSafe = !bankruptAge;
+
+  renderInputSummary(cfg);
+  document.getElementById('verdictBadge').innerHTML =
+    `<div class="verdict-badge ${isSafe?'verdict-safe':'verdict-danger'}">
+      ${isSafe?'✓':'✗'}
+      ${isSafe
+        ? `${cfg.endAge}歳時点で <strong>${fmt(last.total)} 万円</strong> の資産が残ります`
+        : `<strong>${bankruptAge}歳</strong>で資産が枯渇します`}
+    </div>`;
+
+  const maxTotal = Math.max(...rows.map(r=>r.total));
+  const maxAge   = (rows.find(function(r){return r.total===maxTotal;})||{}).age||cfg.currentAge;
+
+  document.getElementById('statsRow').innerHTML = [
+    {label:'最終資産',   value:fmt(last.total)+'万円',    cls:last.total>0?'positive':'negative'},
+    {label:'ピーク資産', value:fmt(maxTotal)+'万円',       cls:''},
+    {label:'ピーク年齢', value:maxAge+'歳',                cls:''},
+    {label:'資産寿命',   value:isSafe?cfg.endAge+'歳以上':bankruptAge+'歳', cls:isSafe?'positive':'negative'},
+    {label:'年金開始',   value:cfg.pensionStartAge+'歳',  cls:''},
+    {label:'年金年額',   value:fmt(cfg.pensionAmount)+'万円', cls:''},
+  ].map(s=>`<div class="stat-card"><div class="stat-value ${s.cls}">${s.value}</div><div class="stat-label">${s.label}</div></div>`).join('');
+
+  destroyCharts();
+  const labels = rows.map(r=>r.age+'歳');
+  const bOpts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)+'万円' } } },
+    scales:{
+      x:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{family:'DM Mono',size:10},color:'#7a7060'} },
+      y:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{family:'DM Mono',size:10},color:'#7a7060',callback:v=>fmt(v)} }
+    }
+  };
+
+  if(document.getElementById('totalChart')) charts.total = new Chart(document.getElementById('totalChart'), {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'総資産', data:rows.map(r=>r.total),  borderColor:'#c9a84c', backgroundColor:'rgba(201,168,76,0.07)', fill:true, tension:0.35, pointRadius:2, borderWidth:2},
+      {label:'現金',   data:rows.map(r=>r.cash),   borderColor:'#5a7a6a', backgroundColor:'rgba(90,122,106,0.06)', fill:true, tension:0.35, pointRadius:2, borderWidth:1.5},
+      {label:'投資',   data:rows.map(r=>r.invest), borderColor:'#b85c38', backgroundColor:'rgba(184,92,56,0.05)', fill:true, tension:0.35, pointRadius:2, borderWidth:1.5},
+    ]},
+    options:{ ...bOpts, plugins:{ legend:{display:true, labels:{font:{family:'DM Mono',size:11},color:'#7a7060',boxWidth:12}},
+      tooltip:{ callbacks:{ label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)+'万円' } } } }
+  });
+
+  charts.cash = new Chart(document.getElementById('cashChart'), {
+    type:'line',
+    data:{ labels, datasets:[
+      {label:'現金残高', data:rows.map(r=>r.cash), borderColor:'#5a7a6a', backgroundColor:'rgba(90,122,106,0.08)', fill:true, tension:0.35, pointRadius:2},
+      {label:'最低現金', data:rows.map(()=>cfg.minCash), borderColor:'rgba(184,92,56,0.55)', borderDash:[5,4], borderWidth:1.5, pointRadius:0, fill:false},
+    ]},
+    options:{ ...bOpts, plugins:{ legend:{display:true, labels:{font:{family:'DM Mono',size:10},color:'#7a7060',boxWidth:12}},
+      tooltip:{ callbacks:{ label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)+'万円' } } } }
+  });
+
+  charts.cf = new Chart(document.getElementById('cfChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{
+      label:'CF', data:rows.map(r=>r.cf),
+      backgroundColor:rows.map(r=>r.cf>=0?'rgba(90,122,106,0.55)':'rgba(184,92,56,0.55)'),
+      borderColor:rows.map(r=>r.cf>=0?'#5a7a6a':'#b85c38'), borderWidth:1
+    }]},
+    options:bOpts
+  });
+
+  const dtb = document.getElementById('dataTableBody'); if(dtb) dtb.innerHTML = rows.map(r=>
+    `<tr class="${r.bankrupt?'danger-row':r.age%5===0?'highlight-row':''}">
+      <td>${r.age}</td><td>${r.year}</td>
+      <td class="amount">${fmt(r.income)}</td>
+      <td class="amount">${fmt(r.rent)}</td>
+      <td class="amount">${fmt(r.livingExp)}</td>
+      <td class="amount" style="color:${r.depCost>0?'#b85c38':'#aaa'}">${r.depCost>0?fmt(r.depCost):'—'}</td>
+      <td class="amount">${fmt(r.expense)}</td>
+      <td class="amount" style="color:${r.accum>0?'#b85c38':'#aaa'}">${r.accum>0?'-'+fmt(r.accum):'—'}</td>
+      <td class="amount" style="color:${r.cf>=0?'#5a7a6a':'#b85c38'}">${r.cf>=0?'+':''}${fmt(r.cf)}</td>
+      <td class="amount">${fmt(r.cash)}</td>
+      <td class="amount">${fmt(r.invest)}</td>
+      <td class="amount"><strong>${fmt(r.total)}</strong></td>
+      <td class="amount" style="color:${r.autoSell>0?'#b85c38':'#aaa'}">${r.autoSell>0?fmt(r.autoSell):'—'}</td>
+      <td>${r.status}</td>
+    </tr>`
+  ).join(''); if(!document.getElementById('dataTableBody')){}
+
+  rs.scrollIntoView({behavior:'smooth'});
+
+  // ===== PAGE 4: 資産別パフォーマンス =====
+  renderAssetPerf(rows);
+}
+
+function renderInputSummary(cfg) {
+  const el = document.getElementById('inputSummary');
+  if (!el) return;
+  el.style.display = 'block';
+
+  // 年金タイミングの表示
+  const ptMap = {'retire_next':'退職翌年','fixed':'固定年齢','defer':'繰下げ受給'};
+  const ptLabel = ptMap[cfg.pensionTiming] || '';
+
+  // 退職金の種類と税引後手取り
+  const rtEl = document.querySelector('input[name="retireType"]:checked');
+  const rtType = rtEl ? rtEl.value : 'lump';
+  const rtMap = {'lump':'退職一時金','dc':'DC（確定拠出）','none':'なし'};
+  const rtLabel = rtMap[rtType] || '—';
+  let retireNetStr = '';
+  if (rtType !== 'none' && cfg.retirementBonus > 0) {
+    let netAmt;
+    if (rtType === 'lump') {
+      const deduction = cfg.dcDeduction;
+      const taxableIncome = Math.max(0, cfg.retirementBonus - deduction) / 2;
+      const tax = taxableIncome * (cfg.retirementTaxRate / 100);
+      netAmt = cfg.retirementBonus - tax;
+    } else {
+      // DC: 退職所得控除後の課税
+      const deduction = cfg.dcDeduction;
+      const taxableIncome = Math.max(0, cfg.retirementBonus - deduction) / 2;
+      const tax = taxableIncome * (cfg.retirementTaxRate / 100);
+      netAmt = cfg.retirementBonus - tax;
+    }
+    retireNetStr = '（税引後 約' + fmt(Math.round(netAmt)) + '万円）';
+  }
+
+  // 家賃スケジュール
+  const rentSched = getRentSchedule();
+  const rentRows = rentSched.map(r => `${r.fromAge}歳〜 ${fmt(r.monthly)}万円/月`).join('、') || '—';
+
+  // 扶養家族
+  const deps = getDependents();
+  const depRows = deps.length
+    ? deps.map(d => `${d.name||'（名称なし）'} ${d.startYear}〜${d.endYear}年 ${fmt(d.annualCost)}万/年`).join('<br>')
+    : '—';
+
+  // 資産一覧
+  const assets = getAssets();
+  const assetRows = assets.map(a => {
+    const costBasisDisplay = a.costBasisInput !== undefined && a.costBasisInput !== a.balance
+      ? fmt(a.costBasisInput) : '—';
+    const retDisplay = a.ret !== null ? a.ret + '%' : '—';
+    const drawDisplay = a.drawStart < 999
+      ? `${a.drawStart}歳〜` + (isFinite(a.drawAnnual) && a.drawAnnual > 0 ? `${fmt(a.drawAnnual)}万/年` : '全額')
+      : '—';
+    return `<tr>
+      <td>${a.category}</td>
+      <td>${a.name}</td>
+      <td>${fmt(a.balance)}</td>
+      <td>${costBasisDisplay}</td>
+      <td>${retDisplay}</td>
+      <td>${a.annual > 0 ? fmt(a.annual) + '万' : '—'}</td>
+      <td>${drawDisplay}</td>
+    </tr>`;
+  }).join('');
+
+  // 利回り設定
+  const retSettings = ['現金','株式','投信(課税)','NISA','保険','年金'].map(cat => {
+    const ids = {'現金':'cashReturn','株式':'stockReturn','投信(課税)':'fundTaxReturn','NISA':'nisaReturn','保険':'insuranceReturn','年金':'pensionFundReturn'};
+    const id = ids[cat];
+    const val = id && document.getElementById(id) ? document.getElementById(id).value : '';
+    return val !== '' ? `<div class="input-summary-row"><span class="lbl">${cat}</span><span class="val">${val}%</span></div>` : '';
+  }).filter(Boolean).join('');
+
+  function row(lbl, val) {
+    if (!val && val !== 0) return '';
+    return `<div class="input-summary-row"><span class="lbl">${lbl}</span><span class="val">${val}</span></div>`;
+  }
+
+  el.innerHTML = `
+    <div class="input-summary-title">入力条件サマリー</div>
+    <div class="input-summary-grid">
+      <div class="input-summary-block">
+        <div class="input-summary-block-title">基本情報</div>
+        ${row('現在年齢', cfg.currentAge + '歳')}
+        ${row('退職年齢', cfg.retireAge + '歳')}
+        ${cfg.hasExtension ? row('延長雇用終了', cfg.extensionAge + '歳') : ''}
+        ${row('シミュレーション終了', cfg.endAge + '歳')}
+        ${row('退職金', rtLabel + (cfg.retirementBonus > 0 ? ' ' + fmt(cfg.retirementBonus) + '万円' : ''))}
+        ${retireNetStr ? row('退職金手取り', retireNetStr) : ''}
+      </div>
+      <div class="input-summary-block">
+        <div class="input-summary-block-title">収入</div>
+        ${row('現役時年収', fmt(cfg.annualIncome) + '万円')}
+        ${cfg.incomeGrowth ? row('昇給率', cfg.incomeGrowth + '%') : ''}
+        ${cfg.hasExtension && cfg.extensionIncome ? row('延長雇用収入', fmt(cfg.extensionIncome) + '万円') : ''}
+        ${row('公的年金（年額）', fmt(cfg.annualPension) + '万円')}
+        ${row('年金開始', ptLabel + '（' + cfg.pensionStartAge + '歳）')}
+      </div>
+
+      <div class="input-summary-block">
+        <div class="input-summary-block-title">支出</div>
+        ${row('現役時年間支出', fmt(cfg.activeExpense) + '万円')}
+        ${row('退職後年間支出', fmt(cfg.retireExpense) + '万円')}
+        ${cfg.reduceExpenseAge < 999 ? row('支出削減開始', cfg.reduceExpenseAge + '歳〜' + fmt(cfg.reducedExpense) + '万円') : ''}
+        ${cfg.eventExpense ? row('イベント費', fmt(cfg.eventExpense) + '万円/年') : ''}
+      </div>
+      <div class="input-summary-block">
+        <div class="input-summary-block-title">家賃</div>
+        <div style="font-size:11px;line-height:1.8">${rentRows}</div>
+      </div>
+      <div class="input-summary-block">
+        <div class="input-summary-block-title">扶養家族</div>
+        <div style="font-size:11px;line-height:1.8">${depRows}</div>
+      </div>
+
+      ${retSettings ? `<div class="input-summary-block">
+        <div class="input-summary-block-title">運用利回り設定</div>
+        ${retSettings}
+      </div>` : ''}
+    </div>
+    <div class="input-summary-assets">
+      <div class="input-summary-block-title" style="margin-bottom:8px">資産一覧</div>
+      <table>
+        <thead><tr>
+          <th>カテゴリ</th><th>名称</th><th>残高(万)</th><th>取得原価(万)</th><th>利回り</th><th>積立</th><th>引出</th>
+        </tr></thead>
+        <tbody>${assetRows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderAssetPerf(rows) {
+  if (!document.getElementById('assetStackChart')) return;
+  if (!rows.length || !rows[0].assetSnap) return;
+
+  // 資産名リスト（現金以外を優先、現金は末尾）
+  const allNames = [];
+  rows[0].assetSnap.forEach(a => {
+    const key = a.name || a.category;
+    if (!allNames.includes(key)) allNames.push(key);
+  });
+  // 現金を末尾に
+  const nonCash = allNames.filter(n => {
+    const a = rows[0].assetSnap.find(a=>(a.name||a.category)===n);
+    return a && a.category !== '現金';
+  });
+  const cash = allNames.filter(n => {
+    const a = rows[0].assetSnap.find(a=>(a.name||a.category)===n);
+    return a && a.category === '現金';
+  });
+  const names = [...nonCash, ...cash];
+
+  const labels = rows.map(r => r.age + '歳');
+
+  // カラーパレット
+  const palette = [
+    ['#c9a84c','rgba(201,168,76,0.55)'],
+    ['#5a7a6a','rgba(90,122,106,0.55)'],
+    ['#b85c38','rgba(184,92,56,0.55)'],
+    ['#7b9fc7','rgba(123,159,199,0.55)'],
+    ['#9b7dba','rgba(155,125,186,0.55)'],
+    ['#5fa88a','rgba(95,168,138,0.55)'],
+    ['#d4845a','rgba(212,132,90,0.55)'],
+    ['#8ca86a','rgba(140,168,106,0.55)'],
+  ];
+
+  const datasets = names.map((name, i) => {
+    const [border, bg] = palette[i % palette.length];
+    const data = rows.map(r => {
+      const a = r.assetSnap.find(a => (a.name||a.category) === name);
+      return a ? a.cur : 0;
+    });
+    return { label: name, data, borderColor: border, backgroundColor: bg,
+             fill: true, tension: 0.3, pointRadius: 1.5, borderWidth: 1.8 };
+  });
+
+  // チャート描画
+  if (charts.assetStack) charts.assetStack.destroy();
+  if(document.getElementById('assetStackChart')) charts.assetStack = new Chart(document.getElementById('assetStackChart'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, labels: { font:{family:'DM Mono',size:10}, color:'#7a7060', boxWidth:12 } },
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + fmt(ctx.raw) + '万円' } }
+      },
+      scales: {
+        x: { stacked: true, grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{family:'DM Mono',size:10},color:'#7a7060'} },
+        y: { stacked: true, grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{family:'DM Mono',size:10},color:'#7a7060', callback:v=>fmt(v)} }
+      }
+    }
+  });
+
+  // テーブルヘッダー
+  const head = document.getElementById('assetPerfHead');
+  head.innerHTML = '<tr>' +
+    '<th>年齢</th><th>西暦</th>' +
+    names.map(n => `<th class="amount">${n}(万)</th>`).join('') +
+    '<th class="amount">投資計(万)</th>' +
+    '</tr>';
+
+  // テーブルボディ
+  const body = document.getElementById('assetPerfBody');
+  body.innerHTML = rows.map(r => {
+    const cells = names.map(name => {
+      const a = r.assetSnap.find(a => (a.name||a.category) === name);
+      const v = a ? a.cur : 0;
+      return `<td class="amount">${v > 0 ? fmt(v) : '—'}</td>`;
+    });
+    const investTotal = r.assetSnap
+      .filter(a => a.category !== '現金')
+      .reduce((s, a) => s + a.cur, 0);
+    return `<tr class="${r.bankrupt?'danger-row':r.age%5===0?'highlight-row':''}">
+      <td>${r.age}</td><td>${r.year}</td>
+      ${cells.join('')}
+      <td class="amount"><strong>${fmt(investTotal)}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+function doPrint() {
+  // inline style を一時解除して印刷、終了後に戻す
+  var rs = document.getElementById('resultsSection');
+  var prev = rs.style.display;
+  rs.style.removeProperty('display');
+  window.print();
+  rs.style.display = prev;
+}
+
+function fmt(n) {
+  if (n==null||isNaN(n)) return '—';
+  return Math.round(n).toLocaleString('ja-JP');
+}
+
+// ================================================
+//  MC共通コア（スライダー再計算にも使用）
+// ================================================
+function runMCCore(cfg, rentSched, dependents, housingParams, sigma, inflShock, trials, target) {
+  var years = cfg.endAge - cfg.currentAge + 1;
+  var allTotals = [], allCash = [], allCf = [];
+  for (var i = 0; i < years; i++) { allTotals.push([]); allCash.push([]); allCf.push([]); }
+  var bustCount = 0, targetCount = 0;
+  for (var t = 0; t < trials; t++) {
+    var res = runOneTrial(cfg, rentSched, dependents, housingParams, sigma, inflShock);
+    if (res.bust) bustCount++;
+    if (target > 0 && res.finalTotal >= target) targetCount++;
+    for (var i = 0; i < years; i++) {
+      allTotals[i].push(res.totals[i]);
+      allCash[i].push(res.cashArr[i]);
+      allCf[i].push(res.cfArr[i]);
+    }
+  }
+  function pct(arr, p) {
+    var sorted = arr.slice().sort(function(a,b){return a-b;});
+    var idx = Math.floor(sorted.length * p / 100);
+    return sorted[Math.min(idx, sorted.length-1)];
+  }
+  var ages = [];
+  for (var i = 0; i < years; i++) ages.push(cfg.currentAge + i);
+  var p10 = allTotals.map(function(a){return pct(a,10);});
+  var p25 = allTotals.map(function(a){return pct(a,25);});
+  var p50 = allTotals.map(function(a){return pct(a,50);});
+  var p75 = allTotals.map(function(a){return pct(a,75);});
+  var p90 = allTotals.map(function(a){return pct(a,90);});
+  var cashMedian = allCash.map(function(a){return pct(a,50);});
+  var cfMedian   = allCf.map(function(a){return pct(a,50);});
+  var bustPct  = (bustCount / trials * 100).toFixed(1);
+  var safePct  = (100 - parseFloat(bustPct)).toFixed(1);
+  var targetPct = target > 0 ? (targetCount / trials * 100).toFixed(1) : null;
+  function lifeAge(arr) {
+    for (var i = 0; i < arr.length; i++) { if (arr[i] <= 0) return ages[i]; }
+    return cfg.endAge;
+  }
+  function bustByAge(targetAge) {
+    var idx = targetAge - cfg.currentAge;
+    if (idx < 0 || idx >= allTotals.length) return null;
+    var bustAt = allTotals[idx].filter(function(v){return v<=0;}).length;
+    return (bustAt / trials * 100).toFixed(1);
+  }
+  var milestones = [];
+  for (var a = cfg.retireAge; a <= cfg.endAge; a += 5) {
+    var idx = a - cfg.currentAge;
+    if (idx >= 0 && idx < p50.length) milestones.push({age:a, val:p50[idx]});
+  }
+  if (!milestones.length || milestones[milestones.length-1].age !== cfg.endAge)
+    milestones.push({age:cfg.endAge, val:p50[p50.length-1]});
+  var midAge = Math.round((cfg.retireAge + cfg.endAge) / 2 / 5) * 5;
+  return {
+    ages, p10, p25, p50, p75, p90, cashMedian, cfMedian,
+    bustPct, safePct, targetPct,
+    lifeP50: lifeAge(p50), lifeP10: lifeAge(p10), lifeP90: lifeAge(p90),
+    milestones, allTotals, bustByAge,
+    bustMid: bustByAge(midAge), bustEnd: bustByAge(cfg.endAge), midAge,
+    trials
+  };
+}
+
+// ================================================
+//  スライダー再計算
+// ================================================
+var _sliderCfgBase = null; // スライダー用ベースcfg
+var _sliderContext = null; // スライダー用コンテキスト
+var _sliderTimer   = null; // debounce用
+
+function initSlider(cfg, rentSched, dependents, housingParams, sigma, inflShock) {
+  _sliderCfgBase = cfg;
+  _sliderContext = { rentSched, dependents, housingParams, sigma, inflShock };
+  var el = document.getElementById('mcSliderSection');
+  if (!el) return;
+
+  var base = cfg.retireExpense;
+  var min  = Math.max(10, Math.round((base - 200) / 10) * 10);
+  var max  = Math.round((base + 200) / 10) * 10;
+  var step = 10;
+
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="exp-slider-wrap">
+      <div class="exp-slider-title">支出シミュレーター — 生活費を動かして資産寿命を確認</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:12px">退職後の支出シミュレーションとなります。</div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:2px">
+        <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+          <div class="exp-slider-value"><span id="sliderValDisp">${fmt(base)}</span><span style="font-size:16px;margin-left:4px">万円/年</span></div>
+          <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">生活費のみ（住居費除く）</div>
+        </div>
+        <div class="exp-slider-change" id="sliderChangeBadge"></div>
+      </div>
+
+      <input type="range" class="exp-slider" id="expSlider"
+        min="${min}" max="${max}" step="${step}" value="${base}">
+      <div class="exp-slider-labels">
+        <span>${fmt(min)}万<br><span style="font-size:9px">節約</span></span>
+        <span style="text-align:center">${fmt(base)}万<br><span style="font-size:9px">現在</span></span>
+        <span style="text-align:right">${fmt(max)}万<br><span style="font-size:9px">ゆとり</span></span>
+      </div>
+      <div class="exp-slider-results" id="sliderResults">
+        <div class="exp-slider-stat" id="sliderStat0">
+          <div class="exp-slider-stat-label">資産寿命（中央値）</div>
+          <div class="exp-slider-stat-val" id="sliderLife">—</div>
+        </div>
+        <div class="exp-slider-stat" id="sliderStat1">
+          <div class="exp-slider-stat-label">${cfg.endAge}歳まで維持確率</div>
+          <div class="exp-slider-stat-val" id="sliderSafe">—</div>
+        </div>
+        <div class="exp-slider-stat" id="sliderStat2">
+          <div class="exp-slider-stat-label">${cfg.endAge}歳時点残高（中央値）</div>
+          <div class="exp-slider-stat-val" id="sliderBalance">—</div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:12px;text-align:center">
+        生活費を減らすと資産寿命が延びる傾向があります。住居費は含まれていません。
+      </div>
+      <div id="sliderWarning" style="display:none;margin-top:10px;padding:8px 12px;background:rgba(184,92,56,0.08);border:1px solid var(--rust);font-size:11px;color:var(--rust)"></div>
+    </div>`;
+
+  document.getElementById('expSlider').addEventListener('input', onSliderChange);
+  // 初期値で一度計算
+  onSliderChange();
+}
+
+function onSliderChange() {
+  if (!_sliderCfgBase || !_sliderContext) return;
+  var val = parseInt(document.getElementById('expSlider').value);
+  var base = _sliderCfgBase.retireExpense;
+
+  // 表示値更新
+  document.getElementById('sliderValDisp').textContent = fmt(val);
+  var diff = val - base;
+  var badge = document.getElementById('sliderChangeBadge');
+  if (diff === 0) { badge.textContent = '（現在の設定）'; badge.style.color = 'var(--muted)'; }
+  else if (diff < 0) { badge.textContent = '▼ 年' + fmt(-diff) + '万円節約'; badge.style.color = 'var(--sage)'; }
+  else { badge.textContent = '▲ 年' + fmt(diff) + '万円増加'; badge.style.color = 'var(--rust)'; }
+
+  // 警告
+  var totalInc = _sliderCfgBase.annualPension;
+  var warnEl = document.getElementById('sliderWarning');
+  if (val > totalInc * 3) {
+    warnEl.textContent = '現在の支出では資産が短期間で減少する可能性があります。';
+    warnEl.style.display = '';
+  } else { warnEl.style.display = 'none'; }
+
+  // ローディング表示
+  ['sliderStat0','sliderStat1','sliderStat2'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.classList.add('updating');
+  });
+
+  // debounce: 300ms後に計算
+  clearTimeout(_sliderTimer);
+  _sliderTimer = setTimeout(function() { runSliderCalc(val); }, 300);
+}
+
+function runSliderCalc(expR) {
+  if (!_sliderCfgBase || !_sliderContext) return;
+  var ctx = _sliderContext;
+
+  // cfgをexpRで上書き（他条件は固定）
+  var cfgS = Object.assign({}, _sliderCfgBase, { retireExpense: expR });
+  cfgS.dcDeduction = _sliderCfgBase.dcDeduction;
+
+  // シードを支出値込みで再生成（支出変更でブレを防ぐ）
+  _rng = makeRng(makeSeed(cfgS, ctx.sigma) ^ (expR * 7));
+
+  // MC 1000回
+  var res = runMCCore(cfgS, ctx.rentSched, ctx.dependents, ctx.housingParams,
+                      ctx.sigma, ctx.inflShock, 1000, 0);
+
+  // 結果表示
+  var lifeStr = res.lifeP50 >= _sliderCfgBase.endAge ? _sliderCfgBase.endAge + '歳以上' : res.lifeP50 + '歳';
+  var safeStr = res.safePct + '%';
+  var balStr  = fmt(res.p50[res.p50.length-1]) + '万円';
+
+  var lifeColor = res.lifeP50 >= _sliderCfgBase.endAge ? 'var(--sage)'
+    : res.lifeP50 >= _sliderCfgBase.retireAge + 10 ? 'var(--gold)' : 'var(--rust)';
+  var safeColor = parseFloat(res.safePct) >= 80 ? 'var(--sage)'
+    : parseFloat(res.safePct) >= 60 ? 'var(--gold)' : 'var(--rust)';
+
+  document.getElementById('sliderLife').textContent    = lifeStr;
+  document.getElementById('sliderLife').style.color    = lifeColor;
+  document.getElementById('sliderSafe').textContent    = safeStr;
+  document.getElementById('sliderSafe').style.color    = safeColor;
+  document.getElementById('sliderBalance').textContent = balStr;
+  document.getElementById('sliderBalance').style.color = parseFloat(res.p50[res.p50.length-1]) > 0 ? 'var(--sage)' : 'var(--rust)';
+
+  ['sliderStat0','sliderStat1','sliderStat2'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('updating');
+  });
+
+  // ファンチャートを軽量更新
+  updateFanChart(res, _sliderCfgBase);
+}
+
+function updateFanChart(res, cfg) {
+  if (!charts.mcFan) return;
+  var labels = res.ages.map(function(a){ return a + '歳'; });
+  charts.mcFan.data.labels = labels;
+  charts.mcFan.data.datasets[0].data = res.p90;
+  charts.mcFan.data.datasets[1].data = res.p75;
+  charts.mcFan.data.datasets[2].data = res.p50;
+  charts.mcFan.data.datasets[3].data = res.p25;
+  charts.mcFan.data.datasets[4].data = res.p10;
+  charts.mcFan.update('none'); // アニメなしで高速更新
+}
+
+function showResultsMC(data) {
+  const { ages, p10, p25, p50, p75, p90, cashMedian, cfMedian,
+          bustPct, safePct, targetPct, target, trials, sigma, cfg,
+          lifeP10, lifeP50, lifeP90, milestones,
+          bustMid, bustEnd, midAge, safeExp, safeExpTotal, retireHousingAnn,
+          safeExpMC, safeExpDet, safeExpDetTotal,
+          medianRows, assetSnaps,
+          safeHp, rentSched, dependents, inflShock } = data;
+
+  // print date
+  const pd = document.getElementById('printDate');
+  if (pd) {
+    const now = new Date();
+    pd.textContent = now.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'}) + ' ' +
+                     now.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}) + ' 版';
+    pd.style.display = 'block';
+  }
+  document.getElementById('wizardContainer').style.display = 'none';
+  const rs = document.getElementById('resultsSection');
+  rs.style.display = 'block';
+
+  const bpNum = parseFloat(bustPct);
+  const safeNum = parseFloat(safePct);
+  const mainColor = safeNum >= 80 ? 'var(--sage)' : safeNum >= 60 ? 'var(--gold)' : 'var(--rust)';
+
+  // ─── ① 結論（強化版）───
+  const conclusionEl = document.getElementById('mcConclusion');
+  if (conclusionEl) {
+    // 資産寿命ラベル
+    const lifeP50str = lifeP50 >= cfg.endAge ? cfg.endAge + '歳以上' : lifeP50 + '歳';
+    const lifeExtra  = lifeP50 >= cfg.endAge ? '想定期間を全てカバー' : (cfg.endAge - lifeP50) + '年不足';
+    const statusLabel = safeNum >= 80 ? '安全' : safeNum >= 60 ? '注意' : '不足';
+    const statusColor = safeNum >= 80 ? 'var(--sage)' : safeNum >= 60 ? 'var(--gold)' : 'var(--rust)';
+
+    conclusionEl.innerHTML = `
+      <div style="border:2px solid ${mainColor};background:white;padding:28px 32px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+          <div style="font-size:13px;font-weight:600;padding:4px 12px;background:${mainColor};color:white;font-family:'DM Mono',monospace;letter-spacing:0.06em">${statusLabel}</div>
+          <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.12em">結論</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:20px">
+          <div>
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">資産寿命（中央値）</div>
+            <div style="font-family:'Fraunces',serif;font-size:36px;font-weight:300;color:${mainColor};line-height:1">${lifeP50str}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">${lifeExtra}</div>
+          </div>
+          <div>
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">${cfg.endAge}歳時点 残高（中央値）</div>
+            <div style="font-family:'Fraunces',serif;font-size:36px;font-weight:300;color:var(--gold);line-height:1">${fmt(p50[p50.length-1])}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">万円</div>
+          </div>
+          <div>
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">成功確率</div>
+            <div style="font-family:'Fraunces',serif;font-size:36px;font-weight:300;color:${mainColor};line-height:1">${safePct}<span style="font-size:18px">%</span></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:6px">${trials.toLocaleString()}回試行</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--cream);padding-top:14px">
+          <div style="text-align:center;padding:8px;background:rgba(184,92,56,0.05)">
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:3px">下位10%残高</div>
+            <div style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--rust)">${fmt(p10[p10.length-1])}万円</div>
+          </div>
+          <div style="text-align:center;padding:8px;background:rgba(201,168,76,0.06)">
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:3px">中央値残高</div>
+            <div style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--gold)">${fmt(p50[p50.length-1])}万円</div>
+          </div>
+          <div style="text-align:center;padding:8px;background:rgba(90,122,106,0.05)">
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:3px">上位10%残高</div>
+            <div style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--sage)">${fmt(p90[p90.length-1])}万円</div>
+          </div>
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-top:12px;text-align:right">
+          標準偏差 ${sigma}% ／ ${trials.toLocaleString()}回試行
+        </div>
+      </div>`;
+  }
+
+  // ─── ② 資産寿命サマリー ───
+  const lifeEl = document.getElementById('mcLifeSummary');
+  if (lifeEl) {
+    const lifeP50Str = lifeP50 >= cfg.endAge ? cfg.endAge+'歳以上' : lifeP50+'歳';
+    const lifeP10Str = lifeP10 >= cfg.endAge ? cfg.endAge+'歳以上' : lifeP10+'歳';
+    const lifeP90Str = lifeP90 >= cfg.endAge ? cfg.endAge+'歳以上' : lifeP90+'歳';
+    lifeEl.innerHTML = `
+      <div style="border:1px solid var(--border);background:var(--paper);padding:24px 28px">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase;margin-bottom:18px">資産寿命の目安</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:18px">
+          <div style="text-align:center;padding:16px;background:white;border:1px solid var(--border)">
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">中央値</div>
+            <div style="font-size:24px;font-weight:600;color:var(--gold)">${lifeP50Str}</div>
+            <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:6px">${fmt(p50[p50.length-1])}万円</div>
+          </div>
+          <div style="text-align:center;padding:16px;background:white;border:1px solid var(--border)">
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">最悪10%</div>
+            <div style="font-size:24px;font-weight:600;color:var(--rust)">${lifeP10Str}</div>
+            <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:6px">${fmt(p10[p10.length-1])}万円</div>
+          </div>
+          <div style="text-align:center;padding:16px;background:white;border:1px solid var(--border)">
+            <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">最良10%</div>
+            <div style="font-size:24px;font-weight:600;color:var(--sage)">${lifeP90Str}</div>
+            <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);margin-top:6px">${fmt(p90[p90.length-1])}万円</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.8;border-top:1px solid var(--cream);padding-top:14px">
+          中央値はシミュレーションの中央的な結果です。最悪10%は厳しい市場環境を想定したケースです。
+        </div>
+      </div>`;
+  }
+
+  // ─── verdictBadge（互換） ───
+  document.getElementById('verdictBadge').innerHTML = '';
+
+  // ─── グラフ ───
+  const labels = ages.map(a => a+'歳');
+  destroyCharts();
+  const baseOpts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:true,labels:{font:{family:'DM Mono',size:10},color:'#7a7060',boxWidth:12}},
+      tooltip:{ callbacks:{ label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)+'万円' } } },
+    scales:{
+      x:{ grid:{color:'rgba(0,0,0,0.03)'}, ticks:{font:{family:'DM Mono',size:10},color:'#7a7060'} },
+      y:{ grid:{color:'rgba(0,0,0,0.03)'}, title:{display:true,text:'万円',font:{family:'DM Mono',size:10},color:'#7a7060'}, ticks:{font:{family:'DM Mono',size:10},color:'#7a7060',callback:v=>fmt(v)} }
+    }
+  };
+
+  charts.mcFan = new Chart(document.getElementById('mcFanChart'), {
+    type:'line', data:{ labels, datasets:[
+      {label:'上位10%', data:p90, borderColor:'var(--sage)', backgroundColor:'rgba(90,122,106,0.06)', fill:'+2', tension:0.35, pointRadius:0, borderWidth:1.5, borderDash:[5,3]},
+      {label:'上位25%',  data:p75, borderColor:'rgba(201,168,76,0.4)', backgroundColor:'rgba(201,168,76,0.10)', fill:'+1', tension:0.35, pointRadius:0, borderWidth:0},
+      {label:'中央値',  data:p50, borderColor:'#c9a84c', backgroundColor:'rgba(201,168,76,0.0)', fill:false, tension:0.35, pointRadius:2, borderWidth:2.5},
+      {label:'下位25%',  data:p25, borderColor:'rgba(201,168,76,0.4)', backgroundColor:'rgba(201,168,76,0.10)', fill:'+1', tension:0.35, pointRadius:0, borderWidth:0},
+      {label:'下位10%', data:p10, borderColor:'var(--rust)', backgroundColor:'rgba(184,92,56,0.0)', fill:false, tension:0.35, pointRadius:0, borderWidth:1.5, borderDash:[5,3]},
+    ]},
+    options:{ ...baseOpts, plugins:{...baseOpts.plugins,
+      tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+fmt(ctx.raw)+'万円'},
+        title:ctx=>ctx[0].label+' — 市場の変動とインフレを考慮した分布'}}}
+  });
+
+  charts.mcScenario = new Chart(document.getElementById('mcScenarioChart'), {
+    type:'line', data:{ labels, datasets:[
+      {label:'最良(上位10%)', data:p90, borderColor:'#5a7a6a', fill:false, tension:0.35, pointRadius:1.5, borderWidth:1.8, borderDash:[4,3]},
+      {label:'中央値',        data:p50, borderColor:'#c9a84c', fill:false, tension:0.35, pointRadius:2,   borderWidth:2.5},
+      {label:'最悪(下位10%)', data:p10, borderColor:'#b85c38', fill:false, tension:0.35, pointRadius:1.5, borderWidth:1.8, borderDash:[4,3]},
+    ]},
+    options: Object.assign({}, baseOpts, {
+      plugins: Object.assign({}, baseOpts.plugins, {
+        legend: {display:true, labels:{font:{family:'DM Mono',size:10},color:'#7a7060',boxWidth:12}}
+      })
+    })
+  });
+
+  charts.cash = new Chart(document.getElementById('cashChart'), {
+    type:'line', data:{ labels, datasets:[
+      {label:'現金残高（中央値）', data:cashMedian, borderColor:'#5a7a6a', backgroundColor:'rgba(90,122,106,0.08)', fill:true, tension:0.35, pointRadius:2},
+      {label:'最低現金', data:ages.map(()=>cfg.minCash), borderColor:'rgba(184,92,56,0.55)', borderDash:[5,4], borderWidth:1.5, pointRadius:0, fill:false},
+    ]},
+    options: Object.assign({}, baseOpts)
+  });
+
+  charts.cf = new Chart(document.getElementById('cfChart'), {
+    type:'bar', data:{ labels, datasets:[{
+      label:'CF（中央値）', data:cfMedian,
+      backgroundColor:cfMedian.map(v=>v>=0?'rgba(90,122,106,0.55)':'rgba(184,92,56,0.55)'),
+      borderColor:cfMedian.map(v=>v>=0?'#5a7a6a':'#b85c38'), borderWidth:1
+    }]},
+    options:{ ...baseOpts, plugins:{...baseOpts.plugins,legend:{display:false}} }
+  });
+
+  // ─── ④ 詳細データパネル ───
+  const detailEl = document.getElementById('mcDetailPanel');
+  if (detailEl) {
+    // 年齢別資産残高（中央値）
+    const msRows = milestones.map(m =>
+      `<tr><td style="padding:7px 12px;font-size:13px">${m.age}歳</td>
+           <td style="padding:7px 12px;text-align:right;font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:${m.val>0?'var(--ink)':'var(--rust)'}">${fmt(m.val)}万円</td></tr>`
+    ).join('');
+
+    // 枯渇確率（2時点）
+    const bustMidStr = bustMid !== null ? bustMid+'%' : '—';
+    const bustEndStr = bustEnd !== null ? bustEnd+'%' : '—';
+    const bMidNum = parseFloat(bustMid)||0;
+    const bEndNum = parseFloat(bustEnd)||0;
+
+    const safeExpHtml = '';
+
+    // 前提サマリー
+    const inflStr = cfg.inflationRate > 0 ? (cfg.inflationRate*100).toFixed(1)+'%' : '—';
+
+    detailEl.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div>
+          <div style="border:1px solid var(--border);background:var(--paper);padding:20px 24px;margin-bottom:16px">
+            <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase;margin-bottom:14px">年齢別資産残高（中央値）</div>
+            <table style="width:100%;border-collapse:collapse">
+              <tbody>${msRows}</tbody>
+            </table>
+            <div style="font-size:10px;color:var(--muted);margin-top:10px">中央値シナリオでの資産残高です</div>
+          </div>
+        </div>
+        <div>
+          <div style="border:1px solid var(--border);background:var(--paper);padding:20px 24px;margin-bottom:16px">
+            <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase;margin-bottom:14px">枯渇確率</div>
+            <div style="margin-bottom:16px">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px">${midAge}歳までに資産が尽きる確率</div>
+              <div style="font-family:'DM Mono',monospace;font-size:28px;font-weight:600;color:${bMidNum<=15?'var(--sage)':bMidNum<=30?'var(--gold)':'var(--rust)'}">${bustMidStr}</div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:6px">${cfg.endAge}歳までに資産が尽きる確率</div>
+              <div style="font-family:'DM Mono',monospace;font-size:28px;font-weight:600;color:${bEndNum<=15?'var(--sage)':bEndNum<=30?'var(--gold)':'var(--rust)'}">${bustEndStr}</div>
+            </div>
+            <div style="font-size:10px;color:var(--muted);margin-top:12px">資産が0円以下になるケースの割合です</div>
+          </div>
+          <div style="border:1px solid var(--border);background:var(--paper);padding:20px 24px;margin-bottom:16px">
+            <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase;margin-bottom:14px">シミュレーション前提</div>
+            <div style="font-size:12px;line-height:2.2;color:var(--ink)">
+              <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--cream)"><span style="color:var(--muted)">投資平均利回り</span><span style="font-family:'DM Mono',monospace">${
+                (() => {
+                  const assets = getAssets().filter(a=>a.category!=='現金');
+                  if (!assets.length) return '資産設定に従う';
+                  const avgR = assets.reduce((s,a)=>s+(a.ret||0),0)/assets.length;
+                  return avgR.toFixed(1)+'%（平均）';
+                })()
+              }</span></div>
+              <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--cream)"><span style="color:var(--muted)">値動き（標準偏差）</span><span style="font-family:'DM Mono',monospace">${sigma}%</span></div>
+              <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--cream)"><span style="color:var(--muted)">インフレ率</span><span style="font-family:'DM Mono',monospace">${inflStr}</span></div>
+              <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">シミュレーション回数</span><span style="font-family:'DM Mono',monospace">${trials.toLocaleString()}回</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 20px;background:rgba(201,168,76,0.06);border:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.8;margin-bottom:16px">
+        ⚠ このシミュレーションは将来を保証するものではありません。投資リターンやインフレは実際の市場環境により大きく変動する可能性があります。
+      </div>
+      <div style="text-align:center;margin-bottom:20px">
+        <button onclick="resetSimulator()" style="font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.08em;padding:12px 32px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer">
+          条件を変更して再シミュレーション
+        </button>
+      </div>`;
+  }
+
+  // ─── 入力値サマリーをdetailPanelに追加 ───
+  if (detailEl) {
+    // 投資資産一覧
+    const assets = getAssets();
+    const assetInputRows = assets.map(a => {
+      const retStr = a.ret !== null ? a.ret+'%' : '(デフォルト)';
+      const costStr = (a.costBasisInput !== undefined && a.costBasisInput !== a.balance) ? fmt(a.costBasisInput)+'万' : '—';
+      return `<tr>
+        <td style="padding:5px 8px">${a.category}</td>
+        <td style="padding:5px 8px">${a.name}</td>
+        <td style="padding:5px 8px;text-align:right;font-family:'DM Mono',monospace">${fmt(a.balance)}万</td>
+        <td style="padding:5px 8px;text-align:right;font-family:'DM Mono',monospace">${costStr}</td>
+        <td style="padding:5px 8px;text-align:right;font-family:'DM Mono',monospace">${retStr}</td>
+        <td style="padding:5px 8px;text-align:right;font-family:'DM Mono',monospace">${a.annual>0?fmt(a.annual)+'万':'—'}</td>
+      </tr>`;
+    }).join('');
+
+    const inputBlockHtml = `
+      <div style="border:1px solid var(--border);background:var(--paper);padding:20px 24px;margin-top:16px">
+        <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase;margin-bottom:14px">入力値サマリー</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px;font-size:11px">
+          <div style="padding:10px 12px;background:white;border:1px solid var(--border)">
+            <div style="color:var(--muted);margin-bottom:4px;font-family:'DM Mono',monospace;font-size:9px">収入</div>
+            <div>現役年収 ${fmt(cfg.annualIncome)}万円</div>
+            <div>年金 ${fmt(cfg.pensionAmount)}万円/年（${cfg.pensionStartAge}歳〜）</div>
+            ${cfg.retirementBonus>0?'<div>退職金 '+fmt(cfg.retirementBonus)+'万円</div>':''}
+          </div>
+          <div style="padding:10px 12px;background:white;border:1px solid var(--border)">
+            <div style="color:var(--muted);margin-bottom:4px;font-family:'DM Mono',monospace;font-size:9px">支出</div>
+            <div>現役時 ${fmt(cfg.activeExpense)}万円/年</div>
+            <div>退職後 ${fmt(cfg.retireExpense)}万円/年</div>
+            ${cfg.reduceExpenseAge<999?'<div>'+cfg.reduceExpenseAge+'歳〜 '+fmt(cfg.reducedExpense)+'万円</div>':''}
+          </div>
+          <div style="padding:10px 12px;background:white;border:1px solid var(--border)">
+            <div style="color:var(--muted);margin-bottom:4px;font-family:'DM Mono',monospace;font-size:9px">基本設定</div>
+            <div>${cfg.currentAge}歳 → 退職${cfg.retireAge}歳 → 終了${cfg.endAge}歳</div>
+            <div>インフレ ${cfg.inflationRate>0?(cfg.inflationRate*100).toFixed(1)+'%':'—'}</div>
+          </div>
+        </div>
+        <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.08em;margin-bottom:8px">投資資産一覧</div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="padding:4px 8px;text-align:left;font-weight:normal;color:var(--muted)">カテゴリ</th>
+              <th style="padding:4px 8px;text-align:left;font-weight:normal;color:var(--muted)">名称</th>
+              <th style="padding:4px 8px;text-align:right;font-weight:normal;color:var(--muted)">残高</th>
+              <th style="padding:4px 8px;text-align:right;font-weight:normal;color:var(--muted)">取得原価</th>
+              <th style="padding:4px 8px;text-align:right;font-weight:normal;color:var(--muted)">利回り</th>
+              <th style="padding:4px 8px;text-align:right;font-weight:normal;color:var(--muted)">積立</th>
+            </tr>
+          </thead>
+          <tbody>${assetInputRows}</tbody>
+        </table>
+      </div>`;
+
+  }
+
+  // ─── 年次明細テーブル描画 ───
+  if (medianRows && medianRows.length) {
+    const mcTableSec = document.getElementById('mcTableSection');
+    if (mcTableSec) mcTableSec.style.display = '';
+    const tbody = document.getElementById('mcTableBody');
+    if (tbody) {
+      tbody.innerHTML = medianRows.map(r =>
+        `<tr class="${r.bankrupt?'danger-row':r.age%5===0?'highlight-row':''}">
+          <td>${r.age}</td><td>${r.year}</td>
+          <td class="amount">${fmt(r.income)}</td>
+          <td class="amount">${fmt(r.rent)}</td>
+          <td class="amount">${fmt(r.livingExp)}</td>
+          <td class="amount">${fmt(r.expense)}</td>
+          <td class="amount" style="color:${r.cf>=0?'#5a7a6a':'#b85c38'}">${r.cf>=0?'+':''}${fmt(r.cf)}</td>
+          <td class="amount">${fmt(r.cash)}</td>
+          <td class="amount">${fmt(r.invest)}</td>
+          <td class="amount"><strong>${fmt(r.total)}</strong></td>
+          <td class="amount" style="color:#b85c38">${fmt(r.p10)}</td>
+          <td class="amount" style="color:#5a7a6a">${fmt(r.p90)}</td>
+        </tr>`
+      ).join('');
+    }
+  }
+
+  // ─── 資産別推移テーブル描画 ───
+  if (assetSnaps && assetSnaps.length) {
+    var assetSec = document.getElementById('mcAssetTableSection');
+    if (assetSec) assetSec.style.display = '';
+    var assetHead = document.getElementById('mcAssetHead');
+    var assetBody = document.getElementById('mcAssetBody');
+    if (assetHead && assetBody) {
+      // 資産名リスト（現金以外→現金の順）
+      var assetNames = [];
+      assetSnaps[0].assetSnap.forEach(function(a) {
+        var key = a.name || a.category;
+        if (assetNames.indexOf(key) < 0) assetNames.push(key);
+      });
+      var nonCashNames = assetNames.filter(function(n) {
+        var a = assetSnaps[0].assetSnap.find(function(a){ return (a.name||a.category)===n; });
+        return a && a.category !== '現金';
+      });
+      var cashNames = assetNames.filter(function(n) {
+        var a = assetSnaps[0].assetSnap.find(function(a){ return (a.name||a.category)===n; });
+        return a && a.category === '現金';
+      });
+      var orderedNames = nonCashNames.concat(cashNames);
+
+      assetHead.innerHTML = '<tr><th>年齢</th><th>西暦</th>' +
+        orderedNames.map(function(n){ return '<th class="amount">'+n+'(万)</th>'; }).join('') +
+        '<th class="amount">投資計(万)</th><th class="amount">現金計(万)</th><th class="amount">総資産(万)</th></tr>';
+
+      assetBody.innerHTML = assetSnaps.map(function(row) {
+        var cells = orderedNames.map(function(name) {
+          var a = row.assetSnap.find(function(a){ return (a.name||a.category)===name; });
+          var v = a ? a.cur : 0;
+          return '<td class="amount">'+(v>0?fmt(v):'—')+'</td>';
+        }).join('');
+        var investTotal = row.assetSnap.filter(function(a){ return a.category!=='現金'; }).reduce(function(s,a){ return s+a.cur; },0);
+        var cashTotal   = row.assetSnap.filter(function(a){ return a.category==='現金'; }).reduce(function(s,a){ return s+a.cur; },0);
+        var total2 = investTotal + cashTotal;
+        var cls = total2<=0 ? 'danger-row' : row.age%5===0 ? 'highlight-row' : '';
+        return '<tr class="'+cls+'"><td>'+row.age+'</td><td>'+(new Date().getFullYear()+(row.age-cfg.currentAge))+'</td>'+cells+
+          '<td class="amount"><strong>'+fmt(investTotal)+'</strong></td>'+
+          '<td class="amount">'+fmt(cashTotal)+'</td>'+
+          '<td class="amount"><strong>'+fmt(total2)+'</strong></td></tr>';
+      }).join('');
+    }
+  }
+
+  // ─── アドバイスパネル ───
+  // ─── アドバイスパネル（方式別・明確化版）───
+  const advEl = document.getElementById('mcAdvicePanel');
+  if (advEl) {
+    const isSafe = safeNum >= 60; // 60%以上を「維持可能」とみなす
+
+    // σ=0確定論的試行ヘルパー（必要な変数はdataから受け取る）
+    function detBust(overrides) {
+      var expR = overrides.retireExpense !== undefined ? overrides.retireExpense : cfg.retireExpense;
+      var cm = {
+        currentAge: cfg.currentAge, retireAge: overrides.retireAge !== undefined ? overrides.retireAge : cfg.retireAge,
+        hasExtension: cfg.hasExtension, extensionAge: cfg.extensionAge,
+        endAge: overrides.endAge !== undefined ? overrides.endAge : cfg.endAge,
+        annualIncome: overrides.annualIncome !== undefined ? overrides.annualIncome : cfg.annualIncome,
+        incomeGrowth: cfg.incomeGrowth, extensionIncome: cfg.extensionIncome,
+        pensionTiming: cfg.pensionTiming, pensionFixedAge: cfg.pensionFixedAge,
+        pensionDeferAge: cfg.pensionDeferAge, annualPension: cfg.annualPension,
+        pensionStartAge: overrides.retireAge !== undefined ? Math.max(overrides.retireAge, cfg.pensionStartAge) : cfg.pensionStartAge,
+        pensionAmount: cfg.pensionAmount,
+        activeExpense: cfg.activeExpense, retireExpense: expR,
+        reduceExpenseAge: cfg.reduceExpenseAge, reducedExpense: cfg.reducedExpense,
+        eventExpense: cfg.eventExpense, minCash: cfg.minCash,
+        sellBuffer: cfg.sellBuffer, inflationRate: cfg.inflationRate,
+        defRet: cfg.defRet,
+        insuranceTaxRate: cfg.insuranceTaxRate, retirementTaxRate: cfg.retirementTaxRate,
+        serviceYears: cfg.serviceYears, retirementBonus: cfg.retirementBonus,
+        dcDeduction: cfg.dcDeduction
+      };
+      return runOneTrial(cm, rentSched, dependents, safeHp, 0, false).bust;
+    }
+
+    // 生活余力（月いくら増やせるか）
+    var expMargin = 0;
+    for (var em = 10; em <= 5000; em += 10) {
+      if (detBust({ retireExpense: cfg.retireExpense + em })) { expMargin = em - 10; break; }
+      expMargin = em;
+    }
+    // 支出削減必要額（不足時）
+    var expCutNeeded = 0;
+    if (!isSafe) {
+      for (var ec = 10; ec <= cfg.retireExpense; ec += 10) {
+        if (!detBust({ retireExpense: cfg.retireExpense - ec })) { expCutNeeded = ec; break; }
+      }
+    }
+    // 寿命耐性
+    var lifeMargin = 0;
+    for (var lm = 1; lm <= 30; lm++) {
+      if (detBust({ endAge: cfg.endAge + lm })) { lifeMargin = lm - 1; break; }
+      lifeMargin = lm;
+    }
+    // 退職柔軟性
+    var retireMargin = 0;
+    for (var rm = 1; rm <= 10; rm++) {
+      var nr = cfg.retireAge - rm;
+      if (nr <= cfg.currentAge) break;
+      if (detBust({ retireAge: nr })) { retireMargin = rm - 1; break; }
+      retireMargin = rm;
+    }
+    // 退職延長（不足時）
+    var retireDelay = 0;
+    if (!isSafe) {
+      for (var rd = 1; rd <= 10; rd++) {
+        if (!detBust({ retireAge: cfg.retireAge + rd })) { retireDelay = rd; break; }
+      }
+    }
+
+    var advHtml = '';
+    if (isSafe) {
+      // ─ 余剰ケース ─
+      advHtml = `
+        <div style="border:2px solid var(--sage);background:rgba(90,122,106,0.04);padding:24px 28px">
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--sage);text-transform:uppercase;margin-bottom:16px">アドバイス — 余裕があります</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">💰 生活余力</div>
+              <div style="font-size:20px;font-weight:600;color:var(--sage)">月 +${fmt(Math.round(expMargin/12))}万円</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">年+${fmt(expMargin)}万円まで支出を増やせます<br>旅行・医療・趣味費の余裕として活用できます</div>
+            </div>
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">⏳ 寿命耐性</div>
+              <div style="font-size:20px;font-weight:600;color:var(--sage)">${lifeMargin >= 30 ? '30年以上' : '+' + lifeMargin + '年'}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">${lifeMargin >= 30 ? '長寿リスクに十分な余裕があります' : '想定寿命を' + lifeMargin + '年延ばしても維持可能<br>' + cfg.endAge + '歳→' + (cfg.endAge + lifeMargin) + '歳まで耐えられます'}</div>
+            </div>
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">🗓️ 退職柔軟性</div>
+              <div style="font-size:20px;font-weight:600;color:${retireMargin > 0 ? 'var(--sage)' : 'var(--muted)'}">${retireMargin > 0 ? retireMargin + '年早められます' : '余裕なし'}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">${retireMargin > 0 ? cfg.retireAge + '歳退職→' + (cfg.retireAge - retireMargin) + '歳退職でも維持可能' : '退職時期は予定通りを維持してください'}</div>
+            </div>
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">📋 次のアクション</div>
+              <div style="font-size:13px;font-weight:600;color:var(--sage)">条件を変えて比較</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">退職年齢・支出額・利回りを変えて複数パターンをPDF保存して比較してみましょう</div>
+            </div>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:12px">※ 各指標は値動きなし（確定論的）の前提。実際の市場変動はグラフで確認してください。</div>
+        </div>`;
+    } else {
+      // ─ 不足ケース ─
+      advHtml = `
+        <div style="border:2px solid var(--rust);background:rgba(184,92,56,0.04);padding:24px 28px">
+          <div style="font-family:'DM Mono',monospace;font-size:10px;letter-spacing:0.14em;color:var(--rust);text-transform:uppercase;margin-bottom:16px">アドバイス — 改善が必要です</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:16px">以下のいずれかの方法で改善できます。組み合わせも効果的です。</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            ${expCutNeeded > 0 ? `
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">① 支出を見直す</div>
+              <div style="font-size:20px;font-weight:600;color:var(--rust)">月${fmt(Math.round(expCutNeeded/12))}万円削減</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">退職後の生活費を年${fmt(expCutNeeded)}万円削減すると維持可能になります。固定費（保険・通信費）の見直しが効果的です。</div>
+            </div>` : ''}
+            ${retireDelay > 0 ? `
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">② 退職時期を見直す</div>
+              <div style="font-size:20px;font-weight:600;color:var(--rust)">${retireDelay}年延長</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">${cfg.retireAge}歳→${cfg.retireAge + retireDelay}歳まで働くことで資産が維持できます。積立継続と取り崩し開始の遅延の両方が効きます。</div>
+            </div>` : ''}
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">③ 収入を補う</div>
+              <div style="font-size:20px;font-weight:600;color:var(--rust)">月${expCutNeeded > 0 ? fmt(Math.round(expCutNeeded/12)) : '数'}万円の副収入</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">退職後に週2〜3日の就労や副業があれば、支出削減と同等の改善効果があります。</div>
+            </div>
+            <div style="padding:16px;background:white;border:1px solid var(--border)">
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.1em;margin-bottom:8px">④ 条件を変えて再試算</div>
+              <div style="font-size:13px;font-weight:600;color:var(--rust)">複数条件で比較</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:6px">各方式を個別に入力して試算し、PDFで比較することで最適な組み合わせを見つけられます。</div>
+            </div>
+          </div>
+          <div style="font-size:10px;color:var(--muted);margin-top:12px">※ 改善額は値動きなし（確定論的）の前提。</div>
+        </div>`;
+    }
+
+    advEl.style.display = '';
+    advEl.innerHTML = advHtml;
+  }
+
+  // スライダー初期化
+  initSlider(cfg, rentSched, dependents, safeHp, sigma, inflShock);
+
+  renderInputSummary(cfg);
+  rs.scrollIntoView({behavior:'smooth'});
+}
+
+function destroyCharts() {
+  Object.values(charts).forEach(function(c){if(c)c.destroy();});
+  charts={};
+}
+
+function resetSimulator() {
+  document.getElementById('resultsSection').style.display='none';
+  document.getElementById('wizardContainer').style.display='block';
+  document.getElementById('step'+currentStep).style.display='none';
+  currentStep=0;
+  document.getElementById('step0').style.display='block';
+  updateStepUI();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+
+// ── LOCAL STORAGE ──
+var SAVE_KEY_D = 'assetSimPro_v1';
+var _saving_paused = false;
+var SAVE_IDS_D = ['currentAge', 'retireAge', 'extensionAge', 'endAge', 'annualIncome', 'extensionIncome', 'incomeGrowth', 'annualPension', 'pensionFixedAge', 'pensionDeferAge', 'activeExpense', 'retireExpense', 'reducedExpense', 'reduceExpenseAge', 'eventExpense', 'minCash', 'sellBuffer', 'cashReturn', 'stockReturn', 'fundTaxReturn', 'nisaReturn', 'insuranceReturn', 'pensionFundReturn', 'insuranceTaxRate', 'retirementTaxRate', 'serviceYears', 'retirementBonus', 'dcBalance', 'dcAnnual', 'dcReturn'];
+
+function saveDetailInputs() {
+  if (_saving_paused) return;
+  var data = { inputs: {}, rentRows: [], assets: [], pensionTiming: '', housingTypeD: '' };
+  // 通常フィールド
+  SAVE_IDS_D.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) data.inputs[id] = el.value;
+  });
+  // 年金タイミング
+  var pt = document.querySelector('input[name="pensionTiming"]:checked');
+  if (pt) data.pensionTiming = pt.value;
+  // 退職金タイプ
+  var rt = document.querySelector('input[name="retireType"]:checked');
+  if (rt) data.retireType = rt.value;
+  // 住居形態
+  var htd = document.querySelector('input[name="housingTypeD"]:checked');
+  data.housingTypeD = htd ? htd.value : 'rent';
+  data.homeMonthly  = (document.getElementById('homeMonthly')||{}).value  || '';
+  data.homeYearsD   = (document.getElementById('homeYears')||{}).value    || '';
+  data.homeTax      = (document.getElementById('homeTax')||{}).value      || '';
+  data.homeReserve  = (document.getElementById('homeReserve')||{}).value  || '';
+  // 家賃行
+  document.querySelectorAll('.rent-row').forEach(function(row) {
+    data.rentRows.push({
+      fromAge: row.querySelector('.rent-age').value,
+      monthly: row.querySelector('.rent-monthly').value
+    });
+  });
+  // 扶養家族
+  data.hasDependents = document.getElementById('hasDependents').checked;
+  data.depRows = [];
+  document.querySelectorAll('.dep-row').forEach(function(row) {
+    data.depRows.push({
+      name:       row.querySelector('.dep-name').value,
+      age:        row.querySelector('.dep-age').value,
+      annualCost: row.querySelector('.dep-cost').value,
+      startYear:  row.querySelector('.dep-start').value,
+      endYear:    row.querySelector('.dep-end').value,
+    });
+  });
+  // 資産テーブル
+  document.querySelectorAll('#assetTableBody tr').forEach(function(row) {
+    data.assets.push({
+      category: row.querySelector('.a-cat').value,
+      name:     row.querySelector('.a-name').value,
+      bal:      row.querySelector('.a-bal').value,
+      costBasisInput: row.querySelector('.a-cost').value,
+      annual:   row.querySelector('.a-annual').value,
+      accumEnd: row.querySelector('.a-accum-end').value,
+      ret:      row.querySelector('.a-ret').value,
+      drawStart:row.querySelector('.a-draw-start').value,
+      drawAnnual:row.querySelector('.a-draw-annual').value,
+      drawEnd:  row.querySelector('.a-draw-end').value
+    });
+  });
+  try { localStorage.setItem(SAVE_KEY_D, JSON.stringify(data)); } catch(e) {}
+  showDetailBadge();
+}
+
+function loadDetailInputs() {
+  try {
+    var raw = localStorage.getItem(SAVE_KEY_D);
+    if (!raw) return false;
+    var data = JSON.parse(raw);
+    // 通常フィールド
+    SAVE_IDS_D.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el && data.inputs[id] !== undefined) el.value = data.inputs[id];
+    });
+    // 退職金タイプ
+    if (data.retireType) {
+      var rt = document.querySelector('input[name="retireType"][value="'+data.retireType+'"]');
+      if (rt) { rt.checked = true; onRetireType(); }
+    }
+    // 年金タイミング
+    if (data.pensionTiming) {
+      var pt = document.querySelector('input[name="pensionTiming"][value="'+data.pensionTiming+'"]');
+      if (pt) { pt.checked = true; onPT(); }
+    }
+    // 家賃行
+    if (data.rentRows && data.rentRows.length) {
+      document.getElementById('rentRows').innerHTML = '';
+      data.rentRows.forEach(function(r) { addRentRow(r); });
+    }
+    // 住居形態
+    if (data.housingTypeD) {
+      var radioD = document.querySelector('input[name="housingTypeD"][value="'+data.housingTypeD+'"]');
+      if (radioD) { radioD.checked = true; onHousingTypeD(); }
+    }
+    if (data.homeMonthly !== undefined && document.getElementById('homeMonthly'))
+      document.getElementById('homeMonthly').value = data.homeMonthly;
+    if (data.homeYearsD !== undefined && document.getElementById('homeYears'))
+      document.getElementById('homeYears').value = data.homeYearsD;
+    if (data.homeTax !== undefined && document.getElementById('homeTax'))
+      document.getElementById('homeTax').value = data.homeTax;
+    if (data.homeReserve !== undefined && document.getElementById('homeReserve'))
+      document.getElementById('homeReserve').value = data.homeReserve;
+    // 扶養家族
+    if (data.hasDependents) {
+      document.getElementById('hasDependents').checked = true;
+      document.getElementById('depArea').style.display = '';
+    }
+    if (data.depRows && data.depRows.length) {
+      document.getElementById('depRows').innerHTML = '';
+      data.depRows.forEach(function(r) { addDepRow(r); });
+    }
+    // 資産テーブル
+    if (data.assets && data.assets.length) {
+      document.getElementById('assetTableBody').innerHTML = '';
+      data.assets.forEach(function(a) {
+        addAssetRow({
+          _restore: true,
+          category: a.category, name: a.name,
+          bal: a.bal !== '' ? parseFloat(a.bal) : undefined,
+          costBasisInput: a.costBasisInput !== '' && a.costBasisInput != null ? parseFloat(a.costBasisInput) : undefined,
+          annual: a.annual !== '' ? parseFloat(a.annual) : undefined,
+          accumEnd: a.accumEnd !== '' ? parseInt(a.accumEnd) : undefined,
+          ret: a.ret !== '' ? parseFloat(a.ret) : undefined,
+          drawStart: a.drawStart !== '' ? parseInt(a.drawStart) : undefined,
+          drawAnnual: a.drawAnnual !== '' ? parseFloat(a.drawAnnual) : undefined,
+          drawEnd: a.drawEnd !== '' ? parseInt(a.drawEnd) : undefined
+        });
+      });
+    }
+    return true;
+  } catch(e) { return false; }
+}
+
+function clearDetailInputs() {
+  if (!confirm('保存データを消去しますか？')) return;
+  _saving_paused = true;
+  // v1/v2両方消す
+  try { localStorage.removeItem('assetSimDetail_v1'); } catch(e) {}
+  try { localStorage.removeItem('assetSimDetail_v2'); } catch(e) {}
+  try { localStorage.removeItem('assetSimDetail_v3'); } catch(e) {}
+  try { localStorage.removeItem('assetSimDetail_v4'); } catch(e) {}
+  try { localStorage.removeItem('assetSimDetail_v5'); } catch(e) {}
+  try { localStorage.removeItem('assetSimPro_v1'); } catch(e) {}
+  SAVE_IDS_D.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('rentRows').innerHTML = '';
+  document.getElementById('depRows').innerHTML = '';
+  document.getElementById('hasDependents').checked = false;
+  document.getElementById('depArea').style.display = 'none';
+  document.getElementById('housingDRent').checked = true;
+  document.getElementById('homeMonthly').value = '';
+  document.getElementById('homeYears').value = '';
+  document.getElementById('homeTax').value = '';
+  document.getElementById('homeReserve').value = '';
+  onHousingTypeD();
+  document.getElementById('assetTableBody').innerHTML = '';
+  _saving_paused = false;
+}
+
+function showDetailBadge() {
+  var b = document.getElementById('detailSavedBadge');
+  if (b) { b.style.opacity = '1'; setTimeout(function(){ b.style.opacity='0'; }, 2000); }
+}
+
+// Init
+setupPensionUI();
+setupRetireTypeUI();
+onRetireType();
+onHousingTypeD();
+updateDcPreview();
+setupPensionUI();
+setupRetireTypeUI();
+onRetireType();
+onHousingTypeD();
+updateDcPreview();
+
+// ロード（資産テーブルはinitDefaultAssetsより先にロードし、なければデフォルト）
+var _loaded = loadDetailInputs();
+if (!_loaded) {
+  if (document.getElementById('rentRows').children.length === 0) addRentRow();
+  initDefaultAssets();
+}
+// 入力変更時に自動保存
+SAVE_IDS_D.forEach(function(id) {
+  var el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('change', saveDetailInputs);
+    if (id === 'currentAge' || id === 'retireAge') el.addEventListener('change', updateDcEst);
+  }
+});
+document.querySelectorAll('input[name="pensionTiming"]').forEach(function(r) {
+  r.addEventListener('change', saveDetailInputs);
+});
+document.querySelectorAll('input[name="retireType"]').forEach(function(r) {
+  r.addEventListener('change', saveDetailInputs);
+});
+</script>
+</body>
+</html>
